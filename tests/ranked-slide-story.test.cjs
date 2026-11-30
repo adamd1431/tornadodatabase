@@ -17,6 +17,7 @@ function context2d(){
     measureText(text){return {width:Array.from(text).length*Number(this.font.match(/([\d.]+)px/)[1])*.56};},
     fillText(text,x,y){this.text.push({text,x,y,font:this.font});},
     createLinearGradient(){return {addColorStop(){}};},
+    createRadialGradient(){return {addColorStop(){}};},
     save(){},restore(){},clearRect(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},roundRect(){},clip(){},fill(){},stroke(){}};
 }
 test('one to four photos use distinct frames without covering the explanation',async()=>{
@@ -165,5 +166,45 @@ test('photo cropping matches the slot the selected image will occupy in the coll
     const actual=vm.runInContext('getCropBox()',c),expected=m.photoExplanationLayout(count).frames[count-1];
     assert.equal(actual.width,expected.width);assert.equal(actual.height,expected.height);
     vm.runInContext("getTop100ImageChoiceMap(target).set(1,{img:{}})",c);
+  }
+});
+
+test('Legend is selectable without changing the default style and has distinct export filenames',()=>{
+  let value='legend';
+  const c=vm.createContext({document:{getElementById:()=>({value})},TOP30_MAX_COUNT:30,isUserTop100ListMode:()=>false});
+  for(const name of ['getTop30SelectedStyle','getTop30ExportBaseName'])vm.runInContext(fn(name),c);
+  assert.equal(vm.runInContext('getTop30SelectedStyle()',c),'legend');
+  assert.equal(vm.runInContext('getTop30ExportBaseName(10)',c),'top10-legend');
+  value='titlePhoto';assert.equal(vm.runInContext('getTop30SelectedStyle()',c),'titlePhoto');
+  assert.match(html,/<option value="titlePhoto" selected>Black title\/photo<\/option>/);
+  assert.match(html,/<option value="legend">Legend \(gilt on ink\)<\/option>/);
+});
+
+test('Legend exports selected photos and exact metadata, with optional inset and wind estimate',async()=>{
+  const {drawLegendSlide:draw,legendLayout}=await model;
+  const main={img:{id:'main'}},inset={img:{id:'inset'}};
+  for(const size of [1160,2320]){
+    const ctx=context2d(),images=[],layout=legendLayout(size);
+    draw({width:size,getContext:()=>ctx},{rank:10,title:'Rainsville, AL',date:'April 27th, 2011',rating:'EF5',ratingColor:'#a188fc',estimateLabel:'Estimate:',estimate:'200 MPH',images:[main,inset]},(_ctx,image,...box)=>images.push({image,box}));
+    assert.deepEqual(images.map(row=>row.image),[main,inset]);
+    assert.deepEqual(images[0].box,Object.values(layout.photo));assert.deepEqual(images[1].box,Object.values(layout.inset));
+    for(const value of ['10','#','Rainsville, AL','April 27th, 2011','EF5','ESTIMATE','200 MPH'])assert.ok(ctx.text.some(row=>row.text===value));
+    assert.ok(ctx.text.every(row=>Number.isFinite(row.x)&&Number.isFinite(row.y)&&row.y<=size));
+    const minimal=context2d(),drawn=[];
+    draw({width:size,getContext:()=>minimal},{rank:1,title:'A tornado',images:[main]},(_ctx,image)=>drawn.push(image));
+    assert.deepEqual(drawn,[main]);assert.equal(minimal.text.some(row=>row.text==='ESTIMATE'),false);
+  }
+});
+
+test('Legend image crops use the actual main and inset photo frames',async()=>{
+  const m=await model,c=vm.createContext({window:{_rankedSlideStory:m},TOP100_CANVAS_SIZE:1160,getTop30SelectedStyle:()=> 'legend'});
+  vm.runInContext("let cropFrameKind='legendMain',modalMode='top100',top100PickImageTarget='primary'",c);
+  for(const name of ['getCropBox','getCropImgSize','getTop100CropFrameKind','resolveCropFrameKind'])vm.runInContext(fn(name),c);
+  for(const [kind,key,target,mode] of [['legendMain','photo','primary','top100'],['legendSecond','inset','second','top100Second']]){
+    c.kind=kind;c.target=target;c.mode=mode;vm.runInContext('cropFrameKind=kind;top100PickImageTarget=target;modalMode=mode',c);
+    const box=vm.runInContext('getCropBox()',c),expected=m.legendLayout()[key];
+    assert.equal(box.width,expected.width);assert.equal(box.height,expected.height);
+    assert.equal(vm.runInContext('getCropImgSize()',c),expected.width);
+    assert.equal(vm.runInContext('resolveCropFrameKind()',c),kind);
   }
 });

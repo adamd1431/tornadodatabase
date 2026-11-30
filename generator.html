@@ -867,6 +867,7 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
           <select id="top30-style" onchange="onTop30StyleChange()" aria-label="Top 30 slide style">
             <option value="normal">Normal</option>
             <option value="titlePhoto" selected>Black title/photo</option>
+            <option value="legend">Legend (gilt on ink)</option>
             <option value="photoExplanation">Photos + explanation</option>
           </select>
         </label>
@@ -1509,12 +1510,14 @@ function isTop30SecondPhotoCropTarget() {
 }
 
 function getTop100CropFrameKind(target = top100PickImageTarget) {
+  if (getTop30SelectedStyle() === 'legend') return target === 'second' ? 'legendSecond' : 'legendMain';
   if (getTop30SelectedStyle() === 'photoExplanation') return 'photoExplanation';
   if (target === 'second') return 'titlePhotoSecond';
   return getTop30SelectedStyle() === 'titlePhoto' ? 'titlePhotoMain' : 'top100';
 }
 
 function resolveCropFrameKind() {
+  if ((modalMode === 'top100' || modalMode === 'top100Second') && getTop30SelectedStyle() === 'legend') return getTop100CropFrameKind(modalMode === 'top100Second' ? 'second' : top100PickImageTarget);
   if ((modalMode === 'top100' || modalMode === 'top100Second') && getTop30SelectedStyle() === 'photoExplanation') return 'photoExplanation';
   if (modalMode === 'top100Second' || top100PickImageTarget === 'second') return 'titlePhotoSecond';
   if (modalMode === 'top100') return getTop100CropFrameKind('primary');
@@ -1522,6 +1525,7 @@ function resolveCropFrameKind() {
 }
 
 function getCropImgSize() {
+  if (cropFrameKind === 'legendMain' || cropFrameKind === 'legendSecond') return getCropBox().width;
   if (cropFrameKind === 'photoExplanation') return getCropBox().width;
   if (isTop30TitlePhotoCropTarget()) return getTop30TitlePhotoFrameBox().width;
   if (isTop30SecondPhotoCropTarget()) return getTop30SecondPhotoContentBox().width;
@@ -1529,6 +1533,11 @@ function getCropImgSize() {
 }
 
 function getCropBox() {
+  if (cropFrameKind === 'legendMain' || cropFrameKind === 'legendSecond') {
+    const layout = window._rankedSlideStory.legendLayout(TOP100_CANVAS_SIZE);
+    const box = cropFrameKind === 'legendSecond' ? layout.inset : layout.photo;
+    return {width:box.width,height:box.height};
+  }
   if (cropFrameKind === 'photoExplanation') {
     const tornado = top100RankMap?.get(top100PickRank);
     const targets = ['primary','second','third','fourth'].filter(target=>
@@ -1546,6 +1555,7 @@ function getCropBox() {
 }
 
 function getCropCornerRadius() {
+  if (cropFrameKind === 'legendMain' || cropFrameKind === 'legendSecond') return cropFrameKind === 'legendMain' && getTop30MainPhotoCornerRadius() ? 16 : 0;
   if (cropFrameKind === 'photoExplanation') return getTop30MainPhotoCornerRadius() ? 16 : 0;
   if (isTop30TitlePhotoCropTarget()) return getTop30MainPhotoCornerRadius();
   if (isTop30SecondPhotoCropTarget()) {
@@ -4570,7 +4580,7 @@ function getTop30RequestedCount({ syncInput = true } = {}) {
 
 function getTop30SelectedStyle() {
   const value = document.getElementById('top30-style')?.value || 'titlePhoto';
-  return ['titlePhoto','photoExplanation'].includes(value) ? value : 'normal';
+  return ['titlePhoto','photoExplanation','legend'].includes(value) ? value : 'normal';
 }
 
 function onTop30StyleChange() {
@@ -6082,7 +6092,7 @@ function top100LabelFont(fs, style = getTop100Style()) {
 
 function loadTop100LabelFont(style = getTop100Style()) {
   const fonts = [loadGeneratorFont(top100LabelFont(style.fontSize, style))];
-  if (getTop30SelectedStyle() === 'photoExplanation') fonts.push(window._rankedSlideStory.loadStoryFonts());
+  if (['photoExplanation','legend'].includes(getTop30SelectedStyle())) fonts.push(window._rankedSlideStory.loadStoryFonts());
   return Promise.all(fonts);
 }
 
@@ -6828,6 +6838,17 @@ function getTop30SlideLayout() {
 }
 
 function drawTop30Slide(canvas, tornado, imageInfo, options = {}) {
+  if (options.style === 'legend') {
+    setCanvasSquare(canvas, TOP100_CANVAS_SIZE);
+    if (canvas.id === 'main-canvas') updateMainCanvasDisplay(TOP100_CANVAS_SIZE,TOP100_CANVAS_SIZE);
+    const model = getTop100LabelModel(tornado);
+    window._rankedSlideStory.drawLegendSlide(canvas,{
+      rank:Number(tornado.opinion_rank),title:getTop30StoryTitle(tornado),rating:model.ratingText,ratingColor:model.ratingColor,date:model.dateText,
+      estimateLabel:getTop100EstimateLabelText(),estimate:formatTop100EstimateValue(tornado.top100EstimateText),
+      roundPhotos:!!getTop30MainPhotoCornerRadius(),images:[imageInfo,options.secondImageInfo]
+    },drawTop100Image);
+    return;
+  }
   if (options.style === 'photoExplanation') {
     setCanvasSquare(canvas, TOP100_CANVAS_SIZE);
     if (canvas.id === 'main-canvas') updateMainCanvasDisplay(TOP100_CANVAS_SIZE,TOP100_CANVAS_SIZE);
@@ -7262,7 +7283,7 @@ function getTop100ExportBaseName() {
 
 function getTop30ExportBaseName(rankLimit) {
   const countLabel = String(rankLimit || TOP30_MAX_COUNT).padStart(2, '0');
-  const styleSuffix = ({titlePhoto:'-title-photo',photoExplanation:'-photos-explanation'})[getTop30SelectedStyle()] || '';
+  const styleSuffix = ({titlePhoto:'-title-photo',photoExplanation:'-photos-explanation',legend:'-legend'})[getTop30SelectedStyle()] || '';
   return isUserTop100ListMode()
     ? `${slugifyTop100Filename(top100ListContext.title, 'user-list')}-top${countLabel}${styleSuffix}`
     : `top${countLabel}${styleSuffix}`;
