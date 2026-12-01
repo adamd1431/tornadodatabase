@@ -345,6 +345,30 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
   .split-setting-name{grid-column:1/-1;padding-bottom:0}
 }
 </style>
+<style>
+.favorites-only{display:none!important}
+body.favorites-generator-mode .favorites-only{display:block!important}
+body.favorites-generator-mode #favorites-export{display:flex!important;gap:8px;flex-wrap:wrap;margin-top:12px}
+body.favorites-generator-mode .favorites-hide{display:none!important}
+body.favorites-generator-mode .col-left{display:grid;grid-template-columns:minmax(0,1fr)}
+body.favorites-generator-mode #favorites-controls{order:-2}
+body.favorites-generator-mode #layout-card{order:-1}
+body.favorites-generator-mode .slots-grid{gap:22px 14px}
+body.favorites-generator-mode .slot-wrap{min-width:0;padding-bottom:16px;border-bottom:1px solid var(--border-hover)}
+body.favorites-generator-mode .photo-slot{aspect-ratio:var(--favorites-photo-ratio,1.2)}
+.favorite-fields{min-width:0}
+.favorite-fields label,#favorites-controls label{display:block;font-size:14px;color:#b9cbd7;margin-bottom:7px}
+.favorite-fields textarea{display:block;width:100%;resize:vertical;min-height:76px;padding:10px;font:14px/1.4 "Inter",sans-serif;border:1px solid var(--border-hover);border-radius:8px;background:var(--surface);color:var(--text)}
+.favorite-fields textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.favorite-fields+.photo-slot{margin-top:2px}
+#favorites-controls input,#favorites-controls select{font-size:16px;min-height:42px}
+#favorites-controls .preset-note{font-size:14px;line-height:1.5}
+body.favorites-generator-mode .slot-pos-label{font-size:14px;letter-spacing:0;text-transform:none}
+body.favorites-generator-mode .sab{font-size:14px;min-height:36px}
+body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
+@media(max-width:900px){body.favorites-generator-mode .col-right{grid-row:2}body.favorites-generator-mode .col-left{grid-row:3}}
+@media(max-width:600px){body.favorites-generator-mode .slots-grid{grid-template-columns:1fr}body.favorites-generator-mode .photo-slot{max-height:240px}body.favorites-generator-mode .generator-tools{flex-wrap:wrap;justify-content:flex-end}}
+</style>
 <link rel="stylesheet" href="site-polish.css">
 <link rel="stylesheet" href="mobile.css?v=phone-2">
 </head>
@@ -352,7 +376,7 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
 
 <nav>
   <a class="brand" href="index.html"><span>Tornado</span> Database</a>
-  <div class="generator-tools"><div class="nav-badge">Slide Generator</div><a class="cyclone-generator-link" href="tropical-cyclone-generator.html">Tropical cyclone generator ↗</a></div>
+  <div class="generator-tools"><div class="nav-badge">Slide Generator</div><a class="cyclone-generator-link" href="generator.html?mode=favorites">Nine favorites</a><a class="cyclone-generator-link" href="tropical-cyclone-generator.html">Tropical cyclone generator ↗</a></div>
 </nav>
 
 <div class="page">
@@ -365,6 +389,18 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
   <!-- LEFT COL -->
   <div class="col-left">
 
+    <div class="card favorites-only" id="favorites-controls">
+      <div class="card-title">Your favorites board</div>
+      <div class="control-group"><label for="favorites-title">Title</label><input id="favorites-title" type="text" maxlength="100" value="My tornado favorites" oninput="onFavoritesInput()"></div>
+      <div class="control-group"><label for="favorites-byline">Name or handle (optional)</label><input id="favorites-byline" type="text" maxlength="80" placeholder="@yourname" oninput="onFavoritesInput()"></div>
+      <div class="row3">
+        <div class="control-group"><label for="favorites-aspect">Canvas</label><select id="favorites-aspect" onchange="onFavoritesInput(true)"><option value="portrait">Portrait · 4:5</option><option value="square">Square · 1:1</option></select></div>
+        <div class="control-group"><label for="favorites-background">Background</label><input id="favorites-background" type="color" value="#101a22" oninput="onFavoritesInput()"></div>
+        <div class="control-group"><label for="favorites-accent">Accent</label><input id="favorites-accent" type="color" value="#9ed8cb" oninput="onFavoritesInput()"></div>
+      </div>
+      <p class="preset-note">Edit any category and caption below. Choose database photos or upload your own; drag and zoom to frame them. Text and colors save on this device. Export at any stage.</p>
+    </div>
+
     <!-- PHOTO SLOTS -->
     <div class="card">
       <div class="card-title" id="photos-card-title">Photos â€” all 4 required</div>
@@ -374,7 +410,7 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
     </div>
 
     <!-- LAYOUT -->
-    <div class="card">
+    <div class="card" id="layout-card">
       <div class="card-title">Layout</div>
       <div class="row3">
         <div class="control-group" style="margin-bottom:0">
@@ -384,13 +420,14 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
             <option value="1">1 Square</option>
             <option value="guide">Guided Single Image</option>
             <option value="compare">2-Person 1200x900</option>
+            <option value="favorites">Nine favorites</option>
           </select>
         </div>
-        <div class="control-group" style="margin-bottom:0">
+        <div class="control-group favorites-hide" style="margin-bottom:0">
           <div class="cl">Gap Size (px)</div>
           <input type="number" id="gap-size" value="20" min="0" max="400" step="2" oninput="onLayoutInput()">
         </div>
-        <div class="control-group" style="margin-bottom:0">
+        <div class="control-group favorites-hide" style="margin-bottom:0">
           <div class="cl">Corner Radius (px)</div>
           <input type="number" id="corner-radius" value="50" min="0" max="540" oninput="onLayoutInput()">
         </div>
@@ -476,7 +513,7 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
     </div>
 
     <!-- PRESETS -->
-    <div class="card">
+    <div class="card favorites-hide">
       <div class="card-title">Style Presets</div>
       <div class="row2" style="margin-bottom:10px">
         <div class="control-group" style="margin-bottom:0">
@@ -497,7 +534,7 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
     </div>
 
     <!-- TEXT -->
-    <div class="card">
+    <div class="card favorites-hide">
       <div class="card-title" id="text-card-title">Center Text</div>
 
       <div class="control-group">
@@ -813,6 +850,9 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
           Test 4-1
         </button>
       </div>
+      <div class="favorites-only" id="favorites-export">
+        <button class="btn" id="favorites-template-btn" onclick="downloadFavoritesTemplate()">Download blank template</button>
+      </div>
       <div class="top100-status top100-only" id="top100-status"></div>
     </div>
   </div>
@@ -969,6 +1009,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
+<script src="favorites-board.js"></script>
 <script>
 // â•â• CONSTANTS â•â•
 const SIZE = 1080;        // canvas px
@@ -1054,6 +1095,13 @@ async function canUseTop100Generator() {
 
 async function initGeneratorMode() {
   document.body.classList.toggle('top100-generator-mode', false);
+  if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'favorites') {
+    document.getElementById('layout-mode').value = 'favorites';
+    document.title = 'Nine Favorites Generator - Tornado Database';
+    document.querySelector('h1').innerHTML = 'Nine <em>favorites</em>';
+    document.querySelector('.sub').textContent = 'Make a personal tornado photo board. Customize nine categories, add your photos and captions, and export the board or a blank prompt template.';
+    onLayoutInput();
+  }
   if (!IS_RANKED_LIST_GENERATOR) return;
 
   if (IS_TOP100_GENERATOR) {
@@ -1100,7 +1148,7 @@ async function initGeneratorMode() {
 
 // â•â• STATE â•â•
 // Each slot: { img: HTMLImageElement|null, scale: number, ox: number, oy: number }
-const slots = Array.from({length:4}, () => ({ img:null, scale:1, ox:0, oy:0 }));
+const slots = Array.from({length:9}, () => ({ img:null, scale:1, ox:0, oy:0 }));
 let currentCellBox = { width: (SIZE - DEFAULT_GAP) / 2, height: (SIZE - DEFAULT_GAP) / 2 };
 const DEFAULT_TEXT_PHOTO_GAP = 20;
 
@@ -1169,7 +1217,63 @@ function syncGuideLineInputs() {
 
 function getLayoutMode() {
   const value = document.getElementById('layout-mode')?.value;
-  return value === '1' || value === 'compare' || value === 'guide' ? value : '4';
+  return value === '1' || value === 'compare' || value === 'guide' || value === 'favorites' ? value : '4';
+}
+
+const FAVORITES_CONTROL_IDS = ['favorites-title','favorites-byline','favorites-aspect','favorites-background','favorites-accent',
+  ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
+  ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)];
+
+function getFavoritesOptions() {
+  return {
+    title: document.getElementById('favorites-title').value,
+    byline: document.getElementById('favorites-byline').value,
+    aspect: document.getElementById('favorites-aspect').value,
+    background: document.getElementById('favorites-background').value,
+    accent: document.getElementById('favorites-accent').value,
+    items: slots.map((slot,i) => ({ ...slot,
+      prompt: document.getElementById(`favorite-prompt-${i}`).value,
+      caption: document.getElementById(`favorite-caption-${i}`).value
+    }))
+  };
+}
+
+function saveFavoritesDraft() {
+  try {
+    const values = Object.fromEntries(FAVORITES_CONTROL_IDS.map(id => [id, document.getElementById(id).value]));
+    localStorage.setItem('utwx:nineFavorites:v1', JSON.stringify(values));
+  } catch {}
+}
+
+function loadFavoritesDraft() {
+  try {
+    const values = JSON.parse(localStorage.getItem('utwx:nineFavorites:v1') || '{}');
+    FAVORITES_CONTROL_IDS.forEach(id => {
+      if (typeof values[id] === 'string') document.getElementById(id).value = values[id];
+    });
+  } catch {}
+}
+
+function onFavoritesInput(resize = false) {
+  saveFavoritesDraft();
+  if (resize) onLayoutInput();
+  else schedRender();
+}
+
+async function downloadFavoritesTemplate() {
+  const button = document.getElementById('favorites-template-btn');
+  button.disabled = true;
+  try {
+    await FavoritesBoard.loadFont();
+    const options = { ...getFavoritesOptions(), template: true };
+    const dims = FavoritesBoard.dimensions(options.aspect);
+    const canvas = document.createElement('canvas');
+    canvas.width = dims.width; canvas.height = dims.height;
+    FavoritesBoard.render(canvas.getContext('2d'), options);
+    downloadBlob(await canvasToPngBlob(canvas), 'tornado-favorites-blank-template.png');
+  } catch (error) {
+    alert(error.message || 'Could not download the blank template.');
+  } finally { button.disabled = false; }
 }
 
 function getOneRatio() {
@@ -1186,6 +1290,7 @@ function getTextPhotoGap(placement = getTextPlacementMode()) {
 }
 
 function getBaseCanvasDimensions(mode = getLayoutMode()) {
+  if (mode === 'favorites') return FavoritesBoard.dimensions(document.getElementById('favorites-aspect').value);
   if (mode === 'compare') return { width: COMPARE_CANVAS_WIDTH, height: COMPARE_CANVAS_HEIGHT };
   if (mode === 'guide') return { width: SIZE, height: SIZE };
   if (mode !== '1') return { width: SIZE, height: SIZE };
@@ -1215,6 +1320,7 @@ function getCanvasDimensions(mode = getLayoutMode(), placement = getTextPlacemen
 
 function getRequiredSlotCount() {
   const mode = getLayoutMode();
+  if (mode === 'favorites') return 9;
   if (mode === '1' || mode === 'guide') return 1;
   if (mode === 'compare') return 2;
   return 4;
@@ -1336,6 +1442,12 @@ function getGridLayout(mode = getLayoutMode(), placement = getTextPlacementMode(
   const canvas = getCanvasDimensions(mode, placement);
   const canvasW = canvas.width;
   const canvasH = canvas.height;
+
+  if (mode === 'favorites') {
+    const grid = FavoritesBoard.layout(document.getElementById('favorites-aspect').value);
+    return { imgSize: Math.min(grid.photoWidth, grid.photoHeight), imgWidth: grid.photoWidth, imgHeight: grid.photoHeight,
+      positions: grid.cards.map(card => [card.photo.x, card.photo.y]), bandHeight: 0, canvasWidth: canvasW, canvasHeight: canvasH };
+  }
 
   if (mode === 'compare') {
     return {
@@ -1509,6 +1621,7 @@ function getGridCornerRadius(mode = getLayoutMode(), placement = getTextPlacemen
 }
 
 function getCornerRadius() {
+  if (getLayoutMode() === 'favorites') return 8;
   return getGridCornerRadius();
 }
 
@@ -1676,7 +1789,10 @@ const PRESET_CONTROL_IDS = [
   'bo-on','bo-opacity',
   'top100-estimate-label','top30-photo-rounded','top30-style','top30-count',
   'top30-header-color','top30-accent-color','top30-estimate-color',
-  'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim'
+  'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim',
+  'favorites-title','favorites-byline','favorites-aspect','favorites-background','favorites-accent',
+  ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
+  ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)
 ];
 
 const BUILT_IN_PRESETS = {
@@ -2085,6 +2201,7 @@ async function applyGeneratorHistoryState(state) {
     document.body.classList.toggle('top30-story-style',getTop30SelectedStyle()==='photoExplanation');
     saveTop30ThemeColors();
     saveLegendBackgroundSettings();syncLegendBackgroundControls();
+    saveFavoritesDraft();
 
     const restoredSlots = await Promise.all((state.slots || []).map(async slot => {
       const img = await loadHistoryImage(slot?.src || '');
@@ -2280,6 +2397,7 @@ function updateMainCanvasDisplay(width, height) {
 
 function updateOneRatioUI() {
   const mode = getLayoutMode();
+  document.body.classList.toggle('favorites-generator-mode', mode === 'favorites');
   const oneMode = mode === '1';
   if (mode === 'guide') syncGuideLineInputs();
   const group = document.getElementById('one-ratio-controls');
@@ -2294,6 +2412,8 @@ function updateOneRatioUI() {
     grid.style.setProperty('--guide-slot-ratio', `${SIZE} / ${Math.max(2, guide.bottom - guide.top)}`);
     grid.classList.toggle('compare-mode', mode === 'compare');
     grid.classList.toggle('guide-mode', mode === 'guide');
+    const favoriteBox = FavoritesBoard.layout(document.getElementById('favorites-aspect').value);
+    grid.style.setProperty('--favorites-photo-ratio', `${favoriteBox.photoWidth} / ${favoriteBox.photoHeight}`);
   }
   const matchup = document.getElementById('matchup-controls');
   if (matchup) matchup.classList.toggle('show', mode === 'compare');
@@ -2327,7 +2447,7 @@ function updateLayoutReadout() {
   const labelW = Number.isInteger(box.width) ? box.width : box.width.toFixed(1);
   const labelH = Number.isInteger(box.height) ? box.height : box.height.toFixed(1);
   const placement = getTextPlacementMode() === 'aboveBelow' ? ' with text bands' : '';
-  const frameLabel = mode === 'guide' ? 'Guided image' : mode === '1' ? 'Frame' : mode === 'compare' ? 'Two-person photos' : 'Squares';
+  const frameLabel = mode === 'favorites' ? 'Nine photos' : mode === 'guide' ? 'Guided image' : mode === '1' ? 'Frame' : mode === 'compare' ? 'Two-person photos' : 'Squares';
   el.textContent = `${frameLabel}: ${labelW} x ${labelH}${mode === 'compare' ? '' : placement} - Export: ${canvas.width} x ${canvas.height}`;
   updateMainCanvasDisplay(canvas.width, canvas.height);
 }
@@ -2393,7 +2513,7 @@ function updateSlotVisibility() {
 
   const title = document.getElementById('photos-card-title');
   if (title) {
-    title.textContent = mode === 'guide'
+    title.textContent = mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
       ? 'Photo - guided image required'
       : mode === 'compare'
       ? 'Photos - left and right required'
@@ -2406,7 +2526,7 @@ function updateSlotVisibility() {
     const wrap = document.getElementById(`slot-wrap-${idx}`);
     if (wrap) wrap.style.display = idx < required ? '' : 'none';
     const label = document.getElementById(`slot-label-${idx}`);
-    if (label) label.textContent = mode === 'compare'
+    if (label) label.textContent = mode === 'favorites' ? `Row ${Math.floor(idx / 3) + 1} · ${['Left','Center','Right'][idx % 3]}` : mode === 'compare'
       ? (idx === 0 ? 'Left Photo' : 'Right Photo')
       : mode === 'guide'
         ? 'Guided Image'
@@ -2457,7 +2577,9 @@ function onLayoutInput() {
     const yRatio = nextBox.height / currentCellBox.height;
     slots.forEach(s => {
       if (!s.img) return;
-      s.scale *= scaleRatio;
+      s.scale *= getLayoutMode() === 'favorites'
+        ? getFrameFitScale(s, nextBox) / getFrameFitScale(s, currentCellBox)
+        : scaleRatio;
       s.ox *= xRatio;
       s.oy *= yRatio;
       clampFrameState(s, nextBox);
@@ -2478,16 +2600,20 @@ function onLayoutInput() {
 function buildSlots() {
   const grid = document.getElementById('slots-grid');
   grid.innerHTML = '';
-  for (let i=0;i<4;i++) {
+  for (let i=0;i<slots.length;i++) {
     const wrap = document.createElement('div');
     wrap.className = 'slot-wrap';
     wrap.id = `slot-wrap-${i}`;
     wrap.innerHTML = `
       <div class="slot-label-row">
-        <span class="slot-pos-label" id="slot-label-${i}">${LABELS[i]}</span>
+        <span class="slot-pos-label" id="slot-label-${i}">${LABELS[i] || ''}</span>
+      </div>
+      <div class="favorite-fields favorites-only">
+        <label for="favorite-prompt-${i}">Category</label>
+        <textarea id="favorite-prompt-${i}" maxlength="120" rows="2" oninput="onFavoritesInput()">${escapeHtml(FavoritesBoard.DEFAULT_PROMPTS[i])}</textarea>
       </div>
       <div class="photo-slot empty" id="ps${i}" data-idx="${i}">
-        <div class="ph-icon">ðŸŒª</div>
+        <div class="ph-icon">&#127786;</div>
         <div class="ph-hint">No photo</div>
       </div>
       <div class="slot-actions">
@@ -2499,7 +2625,7 @@ function buildSlots() {
           <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           Upload
         </button>
-        <button class="sab danger" onclick="clearSlot(${i})">âœ•</button>
+        <button class="sab danger" aria-label="Remove photo" onclick="clearSlot(${i})">&times;</button>
       </div>
       <div class="zoom-row" id="zoom-row-${i}" style="display:none">
         <label>Zoom</label>
@@ -2507,6 +2633,10 @@ function buildSlots() {
         <span class="zoom-val" id="zval-${i}">1.0Ã—</span>
       </div>
       <input type="file" id="upload-${i}" accept="image/*" style="display:none" onchange="handleUpload(${i},this)">
+      <div class="favorite-fields favorites-only">
+        <label for="favorite-caption-${i}">Your answer / caption</label>
+        <textarea id="favorite-caption-${i}" maxlength="160" rows="2" placeholder="Name, date, or your answer…" oninput="onFavoritesInput()"></textarea>
+      </div>
     `;
     grid.appendChild(wrap);
     initDrag(i);
@@ -3114,6 +3244,13 @@ function confirmCrop() {
     return;
   }
   setSlotImage(modalTargetIdx, cropState.img, { scale: cropState.scale, ox: cropState.ox, oy: cropState.oy });
+  if (getLayoutMode() === 'favorites' && modalTornado) {
+    const caption = document.getElementById(`favorite-caption-${modalTargetIdx}`);
+    if (caption && !caption.value.trim()) {
+      caption.value = [modalTornado.name, modalTornado.intensity].filter(Boolean).join(' · ');
+      onFavoritesInput();
+    }
+  }
   closeModal();
 }
 
@@ -3124,6 +3261,12 @@ function updateStatus() {
   const dot = document.getElementById('pdot');
   const txt = document.getElementById('ptext');
   const btn = document.getElementById('dl-btn');
+  if (getLayoutMode() === 'favorites') {
+    dot.className = 'dot ok';
+    txt.textContent = `${filled}/9 photos selected - export the board or blank template`;
+    btn.disabled = false;
+    return;
+  }
   if (filled < required) {
     dot.className='dot warn';
     txt.textContent=`${filled}/${required} photos ready - need ${required-filled} more`;
@@ -3567,6 +3710,11 @@ function renderMain(options = {}) {
   updateMainCanvasDisplay(canvasDims.width, canvasDims.height);
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0,0,canvasDims.width,canvasDims.height);
+
+  if (getLayoutMode() === 'favorites') {
+    FavoritesBoard.render(ctx, getFavoritesOptions());
+    return;
+  }
 
   if (getLayoutMode() === 'compare') {
     renderCompareMode(ctx, canvasDims);
@@ -7567,9 +7715,10 @@ async function downloadImg() {
   if (button.disabled) return;
   button.disabled = true;
   try {
+    if (getLayoutMode() === 'favorites') await FavoritesBoard.loadFont();
     renderMain({ showGuides: false });
     const canvas = document.getElementById('main-canvas');
-    const filename = `slide-${canvas.width}x${canvas.height}.png`;
+    const filename = getLayoutMode() === 'favorites' ? 'my-tornado-favorites.png' : `slide-${canvas.width}x${canvas.height}.png`;
     const blobPromise = canvasToPngBlob(canvas);
     renderMain();
     downloadBlob(await blobPromise, filename);
@@ -7591,7 +7740,7 @@ async function downloadImg() {
 Object.assign(window,{
   openModal,closeModal,closeModalIfBg,modalBack,filterDB,
   openTornadoGallery,selectCategory,pickImageForCrop,onCropZoom,confirmCrop,
-  triggerUpload,handleUpload,clearSlot,onZoom,
+  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,downloadFavoritesTemplate,
   schedRender,onLayoutInput,onTextPlacementInput,onTextLayoutInput,onFontFaceChange,applyOneRatioPreset,toggleHighlightUI,toggleShadowUI,toggleCircleGradientUI,toggleBlackOpacityUI,toggleStrokeUI,
   applySelectedPreset,saveCurrentPreset,deleteSelectedPreset,
   syncColorFromHex,syncHighlightHex,syncShadowHex,syncStrokeHex,downloadImg,generateTop100Set,generateTop30Set,generateTop30TestSlide,generateTop100TestSlide,syncTop30ButtonLabel,onTop30CountKeydown,
@@ -7603,6 +7752,8 @@ Object.assign(window,{
 
 // â•â• INIT â•â•
 buildSlots();
+loadFavoritesDraft();
+FavoritesBoard.loadFont().then(schedRender);
 renderPresetSelect();
 loadTop30ThemeColors();
 loadLegendBackgroundSettings();
@@ -7623,6 +7774,6 @@ document.fonts?.addEventListener('loadingdone', () => {
 });
 </script>
 <script src="site-polish.js" defer></script>
-<script src="mobile.js?v=phone-2" defer></script>
+<script src="mobile.js?v=favorites-1" defer></script>
 </body>
 </html>

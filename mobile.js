@@ -294,7 +294,7 @@
     const exportActions = document.querySelector('.top100-head-actions');
     if (exportActions) {
       const controls = [...exportActions.children].filter(el => el.tagName !== 'BUTTON');
-      const firstButton = exportActions.querySelector('button');
+      const firstButton = exportActions.querySelector(':scope > button');
       const settings = document.createElement('details');
       settings.className = 'mobile-generator-settings';
       settings.innerHTML = '<summary>Export settings</summary><div class="mobile-generator-settings-body"></div>';
@@ -303,7 +303,7 @@
           exportActions.before(settings);
           settings.lastElementChild.append(...controls);
         } else if (!mobile.matches && settings.isConnected) {
-          controls.forEach(control => exportActions.insertBefore(control, firstButton));
+          controls.forEach(control => exportActions.insertBefore(control, firstButton?.parentElement === exportActions ? firstButton : null));
           settings.remove();
         }
       };
