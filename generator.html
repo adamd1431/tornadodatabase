@@ -911,6 +911,7 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
             <option value="normal">Normal</option>
             <option value="titlePhoto" selected>Black title/photo</option>
             <option value="legend">Legend (gilt on ink)</option>
+            <option value="neonSunset">Neon sunset (glass)</option>
             <option value="photoExplanation">Photos + explanation</option>
           </select>
         </label>
@@ -1007,6 +1008,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 </script>
 
 <script src="favorites-board.js?v=sentence-prompts-7"></script>
+<script src="ranked-slide-neon.js?v=neon-final-1"></script>
 <script>
 // â•â• CONSTANTS â•â•
 const SIZE = 1080;        // canvas px
@@ -1586,6 +1588,7 @@ function getImgBox() {
 }
 
 function getTop30TitlePhotoFrameBox(style = getTop100Style()) {
+  if (getTop30SelectedStyle() === 'neonSunset') return NeonSunset.neonSunsetLayout(TOP100_CANVAS_SIZE).photo;
   const size = TOP100_CANVAS_SIZE;
   const baseFs = Math.max(20, Math.min(96, Math.round(style.fontSize)));
   const titleFs = baseFs;
@@ -1659,7 +1662,7 @@ function getTop100CropFrameKind(target = top100PickImageTarget) {
   if (getTop30SelectedStyle() === 'legend') return target === 'second' ? 'legendSecond' : 'legendMain';
   if (getTop30SelectedStyle() === 'photoExplanation') return 'photoExplanation';
   if (target === 'second') return 'titlePhotoSecond';
-  return getTop30SelectedStyle() === 'titlePhoto' ? 'titlePhotoMain' : 'top100';
+  return ['titlePhoto','neonSunset'].includes(getTop30SelectedStyle()) ? 'titlePhotoMain' : 'top100';
 }
 
 function resolveCropFrameKind() {
@@ -4764,7 +4767,7 @@ function getTop30RequestedCount({ syncInput = true } = {}) {
 
 function getTop30SelectedStyle() {
   const value = document.getElementById('top30-style')?.value || 'titlePhoto';
-  return ['titlePhoto','photoExplanation','legend'].includes(value) ? value : 'normal';
+  return ['titlePhoto','photoExplanation','legend','neonSunset'].includes(value) ? value : 'normal';
 }
 
 function onTop30StyleChange() {
@@ -7072,7 +7075,28 @@ function getTop30SlideLayout() {
   };
 }
 
+function drawTop30NeonSunsetSlide(canvas, tornado, imageInfo, options = {}) {
+  setCanvasSquare(canvas, TOP100_CANVAS_SIZE);
+  if (canvas.id === 'main-canvas') updateMainCanvasDisplay(TOP100_CANVAS_SIZE, TOP100_CANVAS_SIZE);
+  const model = getTop100LabelModel(tornado);
+  const style = {...getTop100Style(),fontSize:readNumber('fs',40,24,96)};
+  const photo = NeonSunset.neonSunsetLayout(TOP100_CANVAS_SIZE).photo;
+  return NeonSunset.drawNeonSunsetSlide(canvas,{
+    rank:model.rankText.replace(/[^\d]/g,''),title:model.placeText,rating:model.ratingText,ratingColor:model.ratingColor,date:model.dateText,
+    estimateLabel:getTop100EstimateLabelText(),estimate:formatTop100EstimateValue(tornado.top100EstimateText),images:[imageInfo,options.secondImageInfo]
+  },{
+    fontSize:style.fontSize,fontAt:size=>top100LabelFont(size,style),roundPhotos:!!getTop30MainPhotoCornerRadius(),
+    drawImage:drawTop100Image,cache:drawCachedGeneratorLayer,imageKeys:[generatorImageKey(imageInfo),generatorImageKey(options.secondImageInfo)],
+    inset:getTop30SecondPhotoLayout(photo,style).content,
+    createCanvas:(width,height)=>{const layer=document.createElement('canvas');setCanvasSize(layer,width,height);return layer;}
+  });
+}
+
 function drawTop30Slide(canvas, tornado, imageInfo, options = {}) {
+  if (options.style === 'neonSunset') {
+    drawTop30NeonSunsetSlide(canvas,tornado,imageInfo,options);
+    return;
+  }
   if (options.style === 'legend') {
     setCanvasSquare(canvas, TOP100_CANVAS_SIZE);
     if (canvas.id === 'main-canvas') updateMainCanvasDisplay(TOP100_CANVAS_SIZE,TOP100_CANVAS_SIZE);
@@ -7518,7 +7542,7 @@ function getTop100ExportBaseName() {
 
 function getTop30ExportBaseName(rankLimit) {
   const countLabel = String(rankLimit || TOP30_MAX_COUNT).padStart(2, '0');
-  const styleSuffix = ({titlePhoto:'-title-photo',photoExplanation:'-photos-explanation',legend:'-legend'})[getTop30SelectedStyle()] || '';
+  const styleSuffix = ({titlePhoto:'-title-photo',photoExplanation:'-photos-explanation',legend:'-legend',neonSunset:'-neon-sunset'})[getTop30SelectedStyle()] || '';
   return isUserTop100ListMode()
     ? `${slugifyTop100Filename(top100ListContext.title, 'user-list')}-top${countLabel}${styleSuffix}`
     : `top${countLabel}${styleSuffix}`;
