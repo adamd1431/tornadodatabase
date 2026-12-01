@@ -7,7 +7,7 @@ const Board = require('../favorites-board.js');
 function recordingContext() {
   const calls = [];
   const ctx = { calls, font: '32px Arial', save() {}, restore() {}, beginPath() {}, clip() {},
-    roundRect() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, setLineDash() {},
+    rect() {}, roundRect() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, setLineDash() {},
     measureText(text) { return { width: text.length * (Number(this.font.match(/(\d+)px/)?.[1]) || 32) * .52 }; },
     fillText(text,x,y) { calls.push({ type: 'text', text, x, y, font: this.font }); },
     drawImage(image,...frame) { calls.push({ type: 'image', image, frame }); }

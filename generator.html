@@ -393,12 +393,8 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
       <div class="card-title">Your favorites board</div>
       <div class="control-group"><label for="favorites-title">Title</label><input id="favorites-title" type="text" maxlength="100" value="My tornado favorites" oninput="onFavoritesInput()"></div>
       <div class="control-group"><label for="favorites-byline">Name or handle (optional)</label><input id="favorites-byline" type="text" maxlength="80" placeholder="@yourname" oninput="onFavoritesInput()"></div>
-      <div class="row3">
-        <div class="control-group"><label for="favorites-aspect">Canvas</label><select id="favorites-aspect" onchange="onFavoritesInput(true)"><option value="portrait">Portrait · 4:5</option><option value="square">Square · 1:1</option></select></div>
-        <div class="control-group"><label for="favorites-background">Background</label><input id="favorites-background" type="color" value="#101a22" oninput="onFavoritesInput()"></div>
-        <div class="control-group"><label for="favorites-accent">Accent</label><input id="favorites-accent" type="color" value="#9ed8cb" oninput="onFavoritesInput()"></div>
-      </div>
-      <p class="preset-note">Edit any category and caption below. Choose database photos or upload your own; drag and zoom to frame them. Text and colors save on this device. Export at any stage.</p>
+      <div class="control-group"><label for="favorites-aspect">Canvas</label><select id="favorites-aspect" onchange="onFavoritesInput(true)"><option value="portrait">Portrait · 4:5</option><option value="square">Square · 1:1</option></select></div>
+      <p class="preset-note">Edit any category and caption below. Choose database photos or upload your own; drag and zoom to frame them. Text saves on this device. Export at any stage.</p>
     </div>
 
     <!-- PHOTO SLOTS -->
@@ -1009,7 +1005,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
-<script src="favorites-board.js"></script>
+<script src="favorites-board.js?v=plain-1"></script>
 <script>
 // â•â• CONSTANTS â•â•
 const SIZE = 1080;        // canvas px
@@ -1220,7 +1216,7 @@ function getLayoutMode() {
   return value === '1' || value === 'compare' || value === 'guide' || value === 'favorites' ? value : '4';
 }
 
-const FAVORITES_CONTROL_IDS = ['favorites-title','favorites-byline','favorites-aspect','favorites-background','favorites-accent',
+const FAVORITES_CONTROL_IDS = ['favorites-title','favorites-byline','favorites-aspect',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)];
 
@@ -1229,8 +1225,6 @@ function getFavoritesOptions() {
     title: document.getElementById('favorites-title').value,
     byline: document.getElementById('favorites-byline').value,
     aspect: document.getElementById('favorites-aspect').value,
-    background: document.getElementById('favorites-background').value,
-    accent: document.getElementById('favorites-accent').value,
     items: slots.map((slot,i) => ({ ...slot,
       prompt: document.getElementById(`favorite-prompt-${i}`).value,
       caption: document.getElementById(`favorite-caption-${i}`).value
@@ -1621,7 +1615,7 @@ function getGridCornerRadius(mode = getLayoutMode(), placement = getTextPlacemen
 }
 
 function getCornerRadius() {
-  if (getLayoutMode() === 'favorites') return 8;
+  if (getLayoutMode() === 'favorites') return 0;
   return getGridCornerRadius();
 }
 
@@ -1790,7 +1784,7 @@ const PRESET_CONTROL_IDS = [
   'top100-estimate-label','top30-photo-rounded','top30-style','top30-count',
   'top30-header-color','top30-accent-color','top30-estimate-color',
   'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim',
-  'favorites-title','favorites-byline','favorites-aspect','favorites-background','favorites-accent',
+  'favorites-title','favorites-byline','favorites-aspect',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)
 ];

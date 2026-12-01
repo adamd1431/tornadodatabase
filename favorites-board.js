@@ -37,15 +37,6 @@
     return { width, height, cards, photoWidth, photoHeight };
   }
 
-  function color(value, fallback) {
-    return /^#[0-9a-f]{6}$/i.test(String(value)) ? value : fallback;
-  }
-
-  function isLight(hex) {
-    const parts = hex.slice(1).match(/../g).map(part => parseInt(part, 16) / 255);
-    return parts[0] * 0.2126 + parts[1] * 0.7152 + parts[2] * 0.0722 > 0.58;
-  }
-
   function wrap(ctx, text, width) {
     const lines = [];
     for (const paragraph of String(text || '').split('\n')) {
@@ -80,15 +71,10 @@
       if (lines.length * lineHeight <= box.height) break;
       size -= 1;
     } while (size > 10);
-    ctx.fillStyle = options.color || '#f5f4ef';
-    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    lines.forEach((line, index) => ctx.fillText(line, box.x, box.y + index * lineHeight));
-  }
-
-  function rounded(ctx, x, y, width, height, radius) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, height, radius);
+    lines.forEach((line, index) => ctx.fillText(line, box.x + box.width / 2, box.y + index * lineHeight));
   }
 
   function drawImage(ctx, slot, box) {
@@ -104,58 +90,36 @@
 
   function render(ctx, options = {}) {
     const grid = layout(options.aspect);
-    const background = color(options.background, '#101a22');
-    const accent = color(options.accent, '#9ed8cb');
-    const light = isLight(background);
-    const ink = light ? '#17222a' : '#f3f2ec';
-    const secondary = light ? '#46535b' : '#b1bfc4';
     ctx.save();
-    ctx.fillStyle = background;
+    ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, grid.width, grid.height);
-    ctx.fillStyle = accent;
-    ctx.fillRect(64, 60, 62, 5);
-    textBlock(ctx, options.title || 'My tornado favorites', { x: 64, y: 83, width: 1672, height: 90 }, {
-      size: 82, weight: '700', family: '"Favorites Display", "Barlow Condensed", Arial, sans-serif', color: ink
+    textBlock(ctx, options.title ?? 'My tornado favorites', { x: 64, y: 83, width: 1672, height: 90 }, {
+      size: 52
     });
-    if (options.byline) textBlock(ctx, options.byline, { x: 66, y: 175, width: 1668, height: 30 }, { size: 23, color: secondary });
+    if (options.byline) textBlock(ctx, options.byline, { x: 66, y: 157, width: 1668, height: 30 }, { size: 23 });
 
     grid.cards.forEach((card, index) => {
       const item = options.items?.[index] || {};
-      ctx.fillStyle = light ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.035)';
-      rounded(ctx, card.x, card.y, card.width, card.height, 15); ctx.fill();
-      ctx.strokeStyle = light ? 'rgba(20,35,44,0.16)' : 'rgba(216,235,239,0.14)';
-      ctx.lineWidth = 1.5; ctx.stroke();
-      textBlock(ctx, item.prompt ?? DEFAULT_PROMPTS[index], card.prompt, { size: 32, weight: '600', color: ink });
+      textBlock(ctx, item.prompt ?? DEFAULT_PROMPTS[index], card.prompt, { size: 32 });
 
-      ctx.save();
-      rounded(ctx, card.photo.x, card.photo.y, card.photo.width, card.photo.height, 8);
-      ctx.clip();
-      if (!options.template && item.img) drawImage(ctx, item, card.photo);
-      else {
-        ctx.fillStyle = light ? 'rgba(30,60,68,0.065)' : 'rgba(0,0,0,0.21)';
-        ctx.fillRect(card.photo.x, card.photo.y, card.photo.width, card.photo.height);
-        ctx.strokeStyle = light ? 'rgba(20,35,44,0.2)' : 'rgba(216,235,239,0.14)';
-        ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
-        ctx.strokeRect(card.photo.x + 2, card.photo.y + 2, card.photo.width - 4, card.photo.height - 4);
+      if (!options.template && item.img) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(card.photo.x, card.photo.y, card.photo.width, card.photo.height);
+        ctx.clip();
+        drawImage(ctx, item, card.photo);
+        ctx.restore();
       }
-      ctx.restore();
-      ctx.fillStyle = accent;
-      ctx.fillRect(card.caption.x, card.caption.y + 5, 3, 36);
       if (!options.template && item.caption) {
-        textBlock(ctx, item.caption, { ...card.caption, x: card.caption.x + 16, width: card.caption.width - 16 }, { size: 28, color: ink });
+        textBlock(ctx, item.caption, card.caption, { size: 28 });
       }
     });
     ctx.restore();
     return grid;
   }
 
-  let fontPromise;
   function loadFont() {
-    if (fontPromise) return fontPromise;
-    if (typeof FontFace === 'undefined') return Promise.resolve();
-    const font = new FontFace('Favorites Display', 'url("assets/fonts/BarlowCondensed-Bold.ttf")', { weight: '700' });
-    fontPromise = font.load().then(loaded => { document.fonts.add(loaded); }).catch(() => {});
-    return fontPromise;
+    return Promise.resolve();
   }
 
   const api = { DEFAULT_PROMPTS, dimensions, layout, render, loadFont };
