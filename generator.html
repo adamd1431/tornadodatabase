@@ -281,6 +281,12 @@ body.top30-story-style .top30-theme-controls{display:flex}
 .top30-theme-controls label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);white-space:nowrap}
 .top30-theme-controls input[type=color]{width:36px;height:32px;margin:0}
 .top30-theme-controls small{flex-basis:100%;font-size:14px;color:var(--muted);line-height:1.4}
+.top30-legend-controls{display:none;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:12px;border:1px solid var(--border-hover);border-radius:8px}
+body.top30-legend-style .top30-legend-controls{display:flex}
+.top30-legend-controls label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+.top30-legend-controls input[type=color]{width:36px;height:32px;margin:0}
+.top30-legend-controls input[type=range]{width:110px;margin:0}
+.top30-legend-controls output{min-width:38px;color:var(--muted)}
 @media(max-width:900px){.top30-story-editor{grid-column:1/-1}.top30-story-photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .top100-row.empty{border-style:dashed;opacity:.82}
 .top100-row.empty .top100-row-rank{color:var(--muted2)!important}
@@ -871,6 +877,19 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
             <option value="photoExplanation">Photos + explanation</option>
           </select>
         </label>
+        <div class="top30-legend-controls" role="group" aria-label="Legend background settings">
+          <label for="legend-background-mode">Background
+            <select id="legend-background-mode" onchange="onLegendBackgroundInput()">
+              <option value="ink">Ink + rating glow</option>
+              <option value="solid">Solid color</option>
+              <option value="photo">Blurred main photo</option>
+            </select>
+          </label>
+          <label for="legend-background-color">Color <input id="legend-background-color" type="color" value="#080b11" oninput="onLegendBackgroundInput()"></label>
+          <label for="legend-background-blur">Blur <input id="legend-background-blur" type="range" min="12" max="80" value="38" oninput="onLegendBackgroundInput()"><output id="legend-blur-value" for="legend-background-blur">38 px</output></label>
+          <label for="legend-background-dim">Dim <input id="legend-background-dim" type="range" min="15" max="75" value="38" oninput="onLegendBackgroundInput()"><output id="legend-dim-value" for="legend-background-dim">38%</output></label>
+          <button type="button" class="btn" onclick="resetLegendBackground()">Reset background</button>
+        </div>
         <div class="top30-theme-controls" role="group" aria-label="Scorebug colors">
           <label for="top30-header-color">Header <input id="top30-header-color" type="color" value="#193b30" oninput="saveTop30ThemeColors();queueTop100Preview()"></label>
           <label for="top30-accent-color">Accent <input id="top30-accent-color" type="color" value="#b16442" oninput="saveTop30ThemeColors();queueTop100Preview()"></label>
@@ -1656,7 +1675,8 @@ const PRESET_CONTROL_IDS = [
   'cg-on','cg-opacity','cg-zoom',
   'bo-on','bo-opacity',
   'top100-estimate-label','top30-photo-rounded','top30-style','top30-count',
-  'top30-header-color','top30-accent-color','top30-estimate-color'
+  'top30-header-color','top30-accent-color','top30-estimate-color',
+  'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim'
 ];
 
 const BUILT_IN_PRESETS = {
@@ -1771,6 +1791,7 @@ function setPresetControlValue(id, value) {
 function applyPresetValues(values) {
   Object.entries(values || {}).forEach(([id, value]) => setPresetControlValue(id, value));
   saveTop30ThemeColors();
+  saveLegendBackgroundSettings();syncLegendBackgroundControls();
   toggleHighlightUI();
   toggleStrokeUI();
   toggleShadowUI();
@@ -2063,6 +2084,7 @@ async function applyGeneratorHistoryState(state) {
     saveTop30ExplanationDrafts();
     document.body.classList.toggle('top30-story-style',getTop30SelectedStyle()==='photoExplanation');
     saveTop30ThemeColors();
+    saveLegendBackgroundSettings();syncLegendBackgroundControls();
 
     const restoredSlots = await Promise.all((state.slots || []).map(async slot => {
       const img = await loadHistoryImage(slot?.src || '');
@@ -4585,6 +4607,7 @@ function getTop30SelectedStyle() {
 
 function onTop30StyleChange() {
   document.body.classList.toggle('top30-story-style',getTop30SelectedStyle()==='photoExplanation');
+  syncLegendBackgroundControls();
   top30PreviewRank = null;
   rememberTop30Preview();
   renderTop100Editor();
@@ -4596,6 +4619,54 @@ function previewTop30Rank(rank) {
   rememberTop30Preview();
   queueTop100Preview();
   closeTop100Editor();
+}
+
+function getLegendBackgroundSettings() {
+  const mode=document.getElementById('legend-background-mode')?.value;
+  return {
+    mode:['ink','solid','photo'].includes(mode)?mode:'ink',
+    color:validHexColor(document.getElementById('legend-background-color')?.value,'#080b11'),
+    blur:Math.max(12,Math.min(80,Number(document.getElementById('legend-background-blur')?.value)||38)),
+    dim:Math.max(15,Math.min(75,Number(document.getElementById('legend-background-dim')?.value)||38))
+  };
+}
+
+function syncLegendBackgroundControls() {
+  document.body.classList.toggle('top30-legend-style',getTop30SelectedStyle()==='legend');
+  const settings=getLegendBackgroundSettings(),photo=settings.mode==='photo';
+  for(const [id,disabled] of [['legend-background-color',photo],['legend-background-blur',!photo],['legend-background-dim',!photo]]) {
+    const input=document.getElementById(id);if(input)input.disabled=disabled;
+  }
+  const blur=document.getElementById('legend-blur-value'),dim=document.getElementById('legend-dim-value');
+  if(blur)blur.textContent=`${settings.blur} px`;
+  if(dim)dim.textContent=`${settings.dim}%`;
+}
+
+function loadLegendBackgroundSettings() {
+  try {
+    const saved=JSON.parse(localStorage.getItem('utwx:legendBackground:v1') || '{}');
+    for(const [key,id,fallback] of [['mode','legend-background-mode','ink'],['color','legend-background-color','#080b11'],['blur','legend-background-blur',38],['dim','legend-background-dim',38]]) {
+      const input=document.getElementById(id);if(input)input.value=saved?.[key] ?? fallback;
+    }
+    const settings=getLegendBackgroundSettings();
+    for(const key of ['mode','color','blur','dim'])document.getElementById(`legend-background-${key}`).value=settings[key];
+  } catch {}
+  syncLegendBackgroundControls();
+}
+
+function saveLegendBackgroundSettings() {
+  try {localStorage.setItem('utwx:legendBackground:v1',JSON.stringify(getLegendBackgroundSettings()));}catch{}
+}
+
+function onLegendBackgroundInput() {
+  syncLegendBackgroundControls();saveLegendBackgroundSettings();queueTop100Preview();recordGeneratorHistory();
+}
+
+function resetLegendBackground() {
+  for(const [key,value] of [['mode','ink'],['color','#080b11'],['blur',38],['dim',38]]) {
+    const input=document.getElementById(`legend-background-${key}`);if(input)input.value=value;
+  }
+  onLegendBackgroundInput();
 }
 
 function getTop30ThemeColors() {
@@ -4730,9 +4801,10 @@ function setTop30ExportControlsDisabled(disabled) {
   if (style) style.disabled = disabled;
   const rounded = document.getElementById('top30-photo-rounded');
   if (rounded) rounded.disabled = disabled;
-  document.querySelectorAll('.top30-theme-controls input, .top30-theme-controls button').forEach(control => {
+  document.querySelectorAll('.top30-theme-controls input, .top30-theme-controls button, .top30-legend-controls input, .top30-legend-controls select, .top30-legend-controls button').forEach(control => {
     control.disabled = disabled;
   });
+  if(!disabled)syncLegendBackgroundControls();
 }
 
 function isTop100FancyFrameEnabled() {
@@ -6845,7 +6917,7 @@ function drawTop30Slide(canvas, tornado, imageInfo, options = {}) {
     window._rankedSlideStory.drawLegendSlide(canvas,{
       rank:Number(tornado.opinion_rank),title:getTop30StoryTitle(tornado),rating:model.ratingText,ratingColor:model.ratingColor,date:model.dateText,
       estimateLabel:getTop100EstimateLabelText(),estimate:formatTop100EstimateValue(tornado.top100EstimateText),
-      roundPhotos:!!getTop30MainPhotoCornerRadius(),images:[imageInfo,options.secondImageInfo]
+      roundPhotos:!!getTop30MainPhotoCornerRadius(),images:[imageInfo,options.secondImageInfo],background:getLegendBackgroundSettings()
     },drawTop100Image);
     return;
   }
@@ -7522,7 +7594,7 @@ Object.assign(window,{
   schedRender,onLayoutInput,onTextPlacementInput,onTextLayoutInput,onFontFaceChange,applyOneRatioPreset,toggleHighlightUI,toggleShadowUI,toggleCircleGradientUI,toggleBlackOpacityUI,toggleStrokeUI,
   applySelectedPreset,saveCurrentPreset,deleteSelectedPreset,
   syncColorFromHex,syncHighlightHex,syncShadowHex,syncStrokeHex,downloadImg,generateTop100Set,generateTop30Set,generateTop30TestSlide,generateTop100TestSlide,syncTop30ButtonLabel,onTop30CountKeydown,
-  openTop100Editor,closeTop100Editor,closeTop100IfBg,queueTop100Preview,openTop100Database,triggerTop100Upload,handleTop100Upload,resetTop100Image,resetTop100SecondImage,onTop30StyleChange,previewTop30Rank,setTop30Explanation,resetTop30Photo,saveTop30ThemeColors,resetTop30ThemeColors,
+  openTop100Editor,closeTop100Editor,closeTop100IfBg,queueTop100Preview,openTop100Database,triggerTop100Upload,handleTop100Upload,resetTop100Image,resetTop100SecondImage,onTop30StyleChange,previewTop30Rank,setTop30Explanation,resetTop30Photo,saveTop30ThemeColors,resetTop30ThemeColors,onLegendBackgroundInput,resetLegendBackground,
   setTop100RankName,resetTop100Name,setTop100RankDate,resetTop100Date,setTop100RankRating,resetTop100Rating,setTop100RankEstimate,resetTop100Estimate,openTop100TornadoPicker,assignTop100RankFromModal,clearTop100Rank,moveTop100Rank,renderTop100Editor,queueTop100EditorSearch,
   openTextFullscreen,closeTextFullscreen,closeTextFullscreenIfBg,onFullscreenTextInput,onFullscreenTextKeydown,syncFullscreenFont,syncFullscreenFontSize,syncFullscreenColor,syncFullscreenHex,
   onTxtInput,onTxtSelect,onTxtKeydown,onTxtBeforeInput,onTxtPaste,onFontSizeControlInput,undoGeneratorChange,redoGeneratorChange
@@ -7532,6 +7604,7 @@ Object.assign(window,{
 buildSlots();
 renderPresetSelect();
 loadTop30ThemeColors();
+loadLegendBackgroundSettings();
 initGeneratorMode();
 updateLayoutReadout();
 toggleBottomTextUI();

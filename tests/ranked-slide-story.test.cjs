@@ -208,3 +208,45 @@ test('Legend image crops use the actual main and inset photo frames',async()=>{
     assert.equal(vm.runInContext('resolveCropFrameKind()',c),kind);
   }
 });
+
+test('Legend keeps a consistent gap between short or wrapped names and the date/rating row',async()=>{
+  const {drawLegendSlide:draw}=await model;
+  for(const size of [1160,2320])for(const title of ['Rainsville, AL','Dickens - Wellfleet, NE','Springfield - Monson - Brimfield - Sturbridge, MA']){
+    const ctx=context2d(),unit=size/1160;
+    const {header,frame}=draw({width:size,getContext:()=>ctx},{rank:6,title,rating:'EF2',date:'June 16th, 2025'},()=>{});
+    assert.ok(header.metaTop-header.nameBottom>=18*unit-.001);
+    assert.ok(header.metaBottom<frame.y);
+    assert.ok(header.title.lines.length<=2);
+    const date=ctx.text.find(row=>row.text==='June 16th, 2025'),rating=ctx.text.find(row=>row.text==='EF2');
+    assert.equal(date.y,rating.y);assert.equal(date.x,header.x);assert.equal(rating.x,header.x+header.width);
+  }
+});
+
+test('Legend backgrounds validate colors and blur settings and keep the foreground photo sharp',async()=>{
+  const {drawLegendSlide:draw,normalizeLegendBackground:normalize}=await model;
+  assert.deepEqual(normalize(),{mode:'ink',color:'#080b11',blur:38,dim:38});
+  assert.deepEqual(normalize({mode:'bad',color:'bad',blur:900,dim:-10}),{mode:'ink',color:'#080b11',blur:80,dim:15});
+  const main={img:{id:'main'},scale:2,ox:1,oy:2},ctx=context2d(),calls=[];
+  draw({width:1160,getContext:()=>ctx},{rank:6,title:'Dickens - Wellfleet, NE',images:[main],background:{mode:'photo',blur:44,dim:28}},(context,image,...box)=>calls.push({image,box,filter:context.filter}));
+  assert.equal(calls.length,2);assert.equal(calls[0].image.img,main.img);assert.equal(calls[0].image.ox,undefined);
+  assert.match(calls[0].filter,/blur\(44px\)/);assert.equal(calls[1].filter,'none');assert.equal(calls[1].image,main);
+  assert.ok(calls[0].box[0]<0&&calls[0].box[1]<0);
+  const solid=context2d(),fills=[];solid.fillRect=function(){fills.push(this.fillStyle);};
+  draw({width:1160,getContext:()=>solid},{rank:1,title:'A tornado',background:{mode:'solid',color:'#ffffff'}},()=>{});
+  assert.equal(fills[0],'#ffffff');
+});
+
+test('Legend background settings persist, update enabled controls, and reset',()=>{
+  const storage=new Map(),elements=new Map(Object.entries({'legend-background-mode':'ink','legend-background-color':'#080b11','legend-background-blur':'38','legend-background-dim':'38','legend-blur-value':'','legend-dim-value':''}).map(([id,value])=>[id,{value}]));
+  let previews=0,history=0;
+  const c=vm.createContext({document:{getElementById:id=>elements.get(id),body:{classList:{toggle(){}}}},localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},getTop30SelectedStyle:()=> 'legend',queueTop100Preview(){previews++;},recordGeneratorHistory(){history++;}});
+  for(const name of ['validHexColor','getLegendBackgroundSettings','syncLegendBackgroundControls','loadLegendBackgroundSettings','saveLegendBackgroundSettings','onLegendBackgroundInput','resetLegendBackground'])vm.runInContext(fn(name),c);
+  elements.get('legend-background-mode').value='photo';elements.get('legend-background-blur').value='52';
+  vm.runInContext('onLegendBackgroundInput()',c);
+  assert.equal(elements.get('legend-background-color').disabled,true);assert.equal(elements.get('legend-background-blur').disabled,false);
+  elements.get('legend-background-mode').value='ink';elements.get('legend-background-blur').value='12';vm.runInContext('loadLegendBackgroundSettings()',c);
+  assert.equal(elements.get('legend-background-mode').value,'photo');assert.equal(Number(elements.get('legend-background-blur').value),52);
+  vm.runInContext('resetLegendBackground()',c);
+  assert.equal(elements.get('legend-background-mode').value,'ink');assert.equal(elements.get('legend-background-blur').disabled,true);
+  assert.equal(JSON.parse(storage.get('utwx:legendBackground:v1')).color,'#080b11');assert.equal(previews,2);assert.equal(history,2);
+});
