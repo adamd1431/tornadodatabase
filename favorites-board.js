@@ -14,7 +14,7 @@
   ];
 
   const PHOTO_RADIUS = 12;
-  const LABEL_FONT = '"Favorites Label", "Barlow Condensed", "Arial Narrow", sans-serif';
+  const LABEL_FONT = 'Arial, Helvetica, sans-serif';
 
   function dimensions() {
     return { width: 1800, height: 1800 };
@@ -100,7 +100,7 @@
     const text = singleLine(value);
     let size = 30;
     do {
-      ctx.font = `normal 700 ${size}px ${LABEL_FONT}`;
+      ctx.font = `normal 400 ${size}px ${LABEL_FONT}`;
       if (ctx.measureText(text).width <= box.width) break;
       size -= 1;
     } while (size > 18);
@@ -118,8 +118,8 @@
     grid.cards.forEach((card, index) => {
       const item = options.items?.[index] || {};
       if (options.template) {
-        textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), card.prompt, {
-          size: 38, weight: '700', family: LABEL_FONT, valign: 'middle'
+        textBlock(ctx, item.prompt ?? DEFAULT_PROMPTS[index], card.prompt, {
+          size: 36, weight: '400', family: LABEL_FONT, valign: 'middle'
         });
         return;
       }
@@ -140,13 +140,8 @@
     return grid;
   }
 
-  let fontPromise;
   function loadFont() {
-    if (fontPromise) return fontPromise;
-    if (typeof FontFace === 'undefined') return Promise.resolve();
-    const font = new FontFace('Favorites Label', 'url("assets/fonts/BarlowCondensed-Bold.ttf")', { weight: '700' });
-    fontPromise = font.load().then(loaded => { document.fonts.add(loaded); }).catch(() => {});
-    return fontPromise;
+    return Promise.resolve();
   }
 
   const api = { DEFAULT_PROMPTS, PHOTO_RADIUS, dimensions, layout, render, singleLine, loadFont };
