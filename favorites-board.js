@@ -118,7 +118,15 @@
     grid.cards.forEach((card, index) => {
       const item = options.items?.[index] || {};
       if (options.template) {
-        textBlock(ctx, item.prompt ?? DEFAULT_PROMPTS[index], card.prompt, {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(card.photo.x, card.photo.y, card.photo.width, card.photo.height, PHOTO_RADIUS);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+        const promptBox = { x: card.photo.x + 24, y: card.photo.y + 24, width: card.photo.width - 48, height: card.photo.height - 48 };
+        textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), promptBox, {
           size: 36, weight: '400', family: LABEL_FONT, valign: 'middle'
         });
         return;
