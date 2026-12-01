@@ -886,7 +886,7 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
             </select>
           </label>
           <label for="legend-background-color">Color <input id="legend-background-color" type="color" value="#080b11" oninput="onLegendBackgroundInput()"></label>
-          <label for="legend-background-blur">Blur <input id="legend-background-blur" type="range" min="12" max="80" value="28" oninput="onLegendBackgroundInput()"><output id="legend-blur-value" for="legend-background-blur">28 px</output></label>
+          <label for="legend-background-blur">Blur <input id="legend-background-blur" type="range" min="12" max="80" value="22" oninput="onLegendBackgroundInput()"><output id="legend-blur-value" for="legend-background-blur">22 px</output></label>
           <label for="legend-background-dim">Dim <input id="legend-background-dim" type="range" min="15" max="75" value="38" oninput="onLegendBackgroundInput()"><output id="legend-dim-value" for="legend-background-dim">38%</output></label>
           <button type="button" class="btn" onclick="resetLegendBackground()">Reset background</button>
         </div>
@@ -4626,7 +4626,7 @@ function getLegendBackgroundSettings() {
   return {
     mode:['ink','solid','photo'].includes(mode)?mode:'ink',
     color:validHexColor(document.getElementById('legend-background-color')?.value,'#080b11'),
-    blur:Math.max(12,Math.min(80,Number(document.getElementById('legend-background-blur')?.value)||28)),
+    blur:Math.max(12,Math.min(80,Number(document.getElementById('legend-background-blur')?.value)||22)),
     dim:Math.max(15,Math.min(75,Number(document.getElementById('legend-background-dim')?.value)||38))
   };
 }
@@ -4645,8 +4645,8 @@ function syncLegendBackgroundControls() {
 function loadLegendBackgroundSettings() {
   try {
     const saved=JSON.parse(localStorage.getItem('utwx:legendBackground:v1') || '{}');
-    if(Number(saved?.blur)===38)saved.blur=28;
-    for(const [key,id,fallback] of [['mode','legend-background-mode','ink'],['color','legend-background-color','#080b11'],['blur','legend-background-blur',28],['dim','legend-background-dim',38]]) {
+    if([28,38].includes(Number(saved?.blur)))saved.blur=22;
+    for(const [key,id,fallback] of [['mode','legend-background-mode','ink'],['color','legend-background-color','#080b11'],['blur','legend-background-blur',22],['dim','legend-background-dim',38]]) {
       const input=document.getElementById(id);if(input)input.value=saved?.[key] ?? fallback;
     }
     const settings=getLegendBackgroundSettings();
@@ -4664,7 +4664,7 @@ function onLegendBackgroundInput() {
 }
 
 function resetLegendBackground() {
-  for(const [key,value] of [['mode','ink'],['color','#080b11'],['blur',28],['dim',38]]) {
+  for(const [key,value] of [['mode','ink'],['color','#080b11'],['blur',22],['dim',38]]) {
     const input=document.getElementById(`legend-background-${key}`);if(input)input.value=value;
   }
   onLegendBackgroundInput();

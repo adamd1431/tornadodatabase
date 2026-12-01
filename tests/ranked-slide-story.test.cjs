@@ -230,7 +230,7 @@ test('Legend keeps ratings inline with short or wrapped names and a consistent g
 
 test('Legend backgrounds validate colors and blur settings and keep the foreground photo sharp',async()=>{
   const {drawLegendSlide:draw,normalizeLegendBackground:normalize}=await model;
-  assert.deepEqual(normalize(),{mode:'ink',color:'#080b11',blur:28,dim:38});
+  assert.deepEqual(normalize(),{mode:'ink',color:'#080b11',blur:22,dim:38});
   assert.deepEqual(normalize({mode:'bad',color:'bad',blur:900,dim:-10}),{mode:'ink',color:'#080b11',blur:80,dim:15});
   const main={img:{id:'main'},scale:2,ox:1,oy:2},ctx=context2d(),calls=[];
   draw({width:1160,getContext:()=>ctx},{rank:6,title:'Dickens - Wellfleet, NE',images:[main],background:{mode:'photo',blur:44,dim:28}},(context,image,...box)=>calls.push({image,box,filter:context.filter}));
@@ -243,7 +243,7 @@ test('Legend backgrounds validate colors and blur settings and keep the foregrou
 });
 
 test('Legend background settings persist, update enabled controls, and reset',()=>{
-  const storage=new Map(),elements=new Map(Object.entries({'legend-background-mode':'ink','legend-background-color':'#080b11','legend-background-blur':'28','legend-background-dim':'38','legend-blur-value':'','legend-dim-value':''}).map(([id,value])=>[id,{value}]));
+  const storage=new Map(),elements=new Map(Object.entries({'legend-background-mode':'ink','legend-background-color':'#080b11','legend-background-blur':'22','legend-background-dim':'38','legend-blur-value':'','legend-dim-value':''}).map(([id,value])=>[id,{value}]));
   let previews=0,history=0;
   const c=vm.createContext({document:{getElementById:id=>elements.get(id),body:{classList:{toggle(){}}}},localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},getTop30SelectedStyle:()=> 'legend',queueTop100Preview(){previews++;},recordGeneratorHistory(){history++;}});
   for(const name of ['validHexColor','getLegendBackgroundSettings','syncLegendBackgroundControls','loadLegendBackgroundSettings','saveLegendBackgroundSettings','onLegendBackgroundInput','resetLegendBackground'])vm.runInContext(fn(name),c);
@@ -254,8 +254,8 @@ test('Legend background settings persist, update enabled controls, and reset',()
   assert.equal(elements.get('legend-background-mode').value,'photo');assert.equal(Number(elements.get('legend-background-blur').value),52);
   vm.runInContext('resetLegendBackground()',c);
   assert.equal(elements.get('legend-background-mode').value,'ink');assert.equal(elements.get('legend-background-blur').disabled,true);
-  assert.equal(Number(elements.get('legend-background-blur').value),28);
+  assert.equal(Number(elements.get('legend-background-blur').value),22);
   assert.equal(JSON.parse(storage.get('utwx:legendBackground:v1')).color,'#080b11');assert.equal(previews,2);assert.equal(history,2);
   storage.set('utwx:legendBackground:v1',JSON.stringify({mode:'photo',blur:38,dim:38,color:'#080b11'}));
-  vm.runInContext('loadLegendBackgroundSettings()',c);assert.equal(Number(elements.get('legend-background-blur').value),28);
+  vm.runInContext('loadLegendBackgroundSettings()',c);assert.equal(Number(elements.get('legend-background-blur').value),22);
 });

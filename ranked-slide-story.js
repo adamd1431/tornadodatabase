@@ -244,15 +244,15 @@ function legendGold(ctx,top,bottom,onLight=false) {
 
 export function normalizeLegendBackground(value={}) {
   const number=(input,fallback,min,max)=>Number.isFinite(Number(input))?Math.max(min,Math.min(max,Number(input))):fallback;
-  return {mode:['ink','solid','photo'].includes(value?.mode)?value.mode:'ink',color:hexColor(value?.color,'#080b11'),blur:number(value?.blur,28,12,80),dim:number(value?.dim,38,15,75)};
+  return {mode:['ink','solid','photo'].includes(value?.mode)?value.mode:'ink',color:hexColor(value?.color,'#080b11'),blur:number(value?.blur,22,12,80),dim:number(value?.dim,38,15,75)};
 }
 
 export function legendHeaderLayout(ctx,details,unit,rankTop,rankBottom) {
-  const x=316*unit,width=780*unit,family='Georgia, "Times New Roman", serif';
+  const x=316*unit,width=780*unit,family=SCORE_FONT,dateFamily='Georgia, "Times New Roman", serif';
   const date=String(details.date || ''),rating=String(details.rating || '').toUpperCase();
   ctx.textBaseline='alphabetic';
   let title,nameWidth,ratingMetrics,ratingGap;
-  for(let size=56*unit;size>=22*unit;size-=unit){
+  for(let size=72*unit;size>=22*unit;size-=unit){
     ctx.font=`700 ${size}px ${family}`;
     ratingMetrics=ctx.measureText(rating);ratingGap=rating?ctx.measureText(' ').width:0;
     nameWidth=width-(rating?ratingMetrics.width+ratingGap:0);
@@ -265,12 +265,12 @@ export function legendHeaderLayout(ctx,details,unit,rankTop,rankBottom) {
   const last=title.lines.length-1,lastOffset=title.offsets[last];
   const top=Math.min(...metrics.map((m,i)=>title.offsets[i]-(m.actualBoundingBoxAscent ?? title.size*.8)),rating?lastOffset-(ratingMetrics.actualBoundingBoxAscent ?? title.size*.8):Infinity);
   const bottom=Math.max(...metrics.map((m,i)=>title.offsets[i]+(m.actualBoundingBoxDescent ?? title.size*.2)),rating?lastOffset+(ratingMetrics.actualBoundingBoxDescent ?? title.size*.2):-Infinity);
-  ctx.font=`italic ${LEGEND_DATE_SIZE*unit}px ${family}`;const dateMetrics=ctx.measureText(date);
+  ctx.font=`italic ${LEGEND_DATE_SIZE*unit}px ${dateFamily}`;const dateMetrics=ctx.measureText(date);
   const metaAscent=date?(dateMetrics.actualBoundingBoxAscent ?? LEGEND_DATE_SIZE*unit*.8):0;
   const metaDescent=date?(dateMetrics.actualBoundingBoxDescent ?? LEGEND_DATE_SIZE*unit*.2):0;
   const gap=date?18*unit:0,height=bottom-top+gap+metaAscent+metaDescent;
   const blockTop=rankTop+(rankBottom-rankTop-height)/2;
-  return {x,width,nameWidth,family,title,date,rating,ratingX:x+Math.min(metrics[last].width,nameWidth)+ratingGap,ratingBaseline:blockTop-top+lastOffset,nameBaseline:blockTop-top,nameTop:blockTop,nameBottom:blockTop+bottom-top,metaBaseline:blockTop+bottom-top+gap+metaAscent,metaTop:blockTop+bottom-top+gap,metaBottom:blockTop+height,dateMaxWidth:width};
+  return {x,width,nameWidth,family,dateFamily,title,date,rating,ratingX:x+Math.min(metrics[last].width,nameWidth)+ratingGap,ratingBaseline:blockTop-top+lastOffset,nameBaseline:blockTop-top,nameTop:blockTop,nameBottom:blockTop+bottom-top,metaBaseline:blockTop+bottom-top+gap+metaAscent,metaTop:blockTop+bottom-top+gap,metaBottom:blockTop+height,dateMaxWidth:width};
 }
 
 function legendFrame(ctx,box,unit,inset=false) {
@@ -291,9 +291,12 @@ export function drawLegendSlide(canvas,details,drawImage) {
   ctx.save();ctx.clearRect(0,0,size,size);ctx.filter='none';ctx.fillStyle=background.color;ctx.fillRect(0,0,size,size);
   if(background.mode==='photo'&&details.images?.[0]?.img){
     const pad=Math.max(150*unit,background.blur*unit*4);
-    ctx.save();ctx.filter=`blur(${background.blur*unit}px) saturate(.78)`;
+    ctx.save();ctx.filter=`blur(${background.blur*unit}px) saturate(.82) brightness(1.12)`;
     drawImage(ctx,{img:details.images[0].img},-pad,-pad*.85,size+pad*2,size+pad*1.7);
-    ctx.restore();ctx.filter='none';ctx.fillStyle=`rgba(5,8,13,${background.dim/100})`;ctx.fillRect(0,0,size,size);
+    ctx.restore();ctx.filter='none';
+    const dim=background.dim/100,centerShade=ctx.createRadialGradient(size*.5,size*.48,0,size*.5,size*.48,size*.76);
+    centerShade.addColorStop(0,`rgba(5,8,13,${dim*.22})`);centerShade.addColorStop(.4,`rgba(5,8,13,${dim*.5})`);centerShade.addColorStop(1,`rgba(5,8,13,${Math.min(.9,dim+.14)})`);
+    ctx.fillStyle=centerShade;ctx.fillRect(0,0,size,size);
     const shade=ctx.createLinearGradient(0,0,0,size);
     shade.addColorStop(0,'rgba(5,8,13,.44)');shade.addColorStop(.3,'rgba(5,8,13,0)');shade.addColorStop(.78,'rgba(5,8,13,0)');shade.addColorStop(1,'rgba(5,8,13,.36)');
     ctx.fillStyle=shade;ctx.fillRect(0,0,size,size);
@@ -334,7 +337,7 @@ export function drawLegendSlide(canvas,details,drawImage) {
     ctx.fillText(header.rating,header.ratingX,header.ratingBaseline);
   }
   ctx.restore();
-  ctx.font=`italic ${LEGEND_DATE_SIZE*unit}px ${header.family}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#ddd4c5';
+  ctx.font=`italic ${LEGEND_DATE_SIZE*unit}px ${header.dateFamily}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#ddd4c5';
   ctx.fillText(header.date,header.x,header.metaBaseline,header.dateMaxWidth);
 
   legendFrame(ctx,layout.frame,unit);
@@ -344,6 +347,9 @@ export function drawLegendSlide(canvas,details,drawImage) {
   const vignette=ctx.createRadialGradient(photo.x+photo.width*.48,photo.y+photo.height*.45,photo.width*.12,photo.x+photo.width*.5,photo.y+photo.height*.5,photo.width*.7);
   vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(.65,'rgba(0,0,0,.03)');vignette.addColorStop(1,'rgba(0,0,0,.48)');
   ctx.fillStyle=vignette;ctx.fillRect(photo.x,photo.y,photo.width,photo.height);
+  const centerLight=ctx.createRadialGradient(photo.x+photo.width*.5,photo.y+photo.height*.47,0,photo.x+photo.width*.5,photo.y+photo.height*.47,photo.width*.62);
+  centerLight.addColorStop(0,'rgba(255,248,230,.08)');centerLight.addColorStop(.55,'rgba(255,248,230,.03)');centerLight.addColorStop(1,'rgba(255,248,230,0)');
+  ctx.fillStyle=centerLight;ctx.fillRect(photo.x,photo.y,photo.width,photo.height);
   const topLight=ctx.createLinearGradient(0,photo.y,0,photo.y+photo.height*.35);
   topLight.addColorStop(0,'rgba(255,246,218,.07)');topLight.addColorStop(1,'rgba(255,246,218,0)');
   ctx.fillStyle=topLight;ctx.fillRect(photo.x,photo.y,photo.width,photo.height);ctx.restore();
