@@ -248,24 +248,27 @@ export function normalizeLegendBackground(value={}) {
 
 export function legendHeaderLayout(ctx,details,unit,rankTop,rankBottom) {
   const x=316*unit,width=780*unit,family='Georgia, "Times New Roman", serif';
+  const date=String(details.date || ''),rating=String(details.rating || '').toUpperCase();
+  ctx.textBaseline='alphabetic';ctx.font=`700 ${32*unit}px ${SCORE_FONT}`;
+  const ratingMetrics=ctx.measureText(rating),ratingGap=rating?18*unit:0;
+  const nameWidth=width-(rating?ratingMetrics.width+ratingGap:0);
   let title;
   for(let size=56*unit;size>=22*unit;size-=unit){
-    title=fitExplanation(ctx,String(details.title || 'Unnamed tornado'),{width,height:92*unit},{fontFamily:family,maxSize:size,minSize:size,weight:700,lineSpacing:1.12});
+    title=fitExplanation(ctx,String(details.title || 'Unnamed tornado'),{width:nameWidth,height:92*unit},{fontFamily:family,maxSize:size,minSize:size,weight:700,lineSpacing:1.12});
     if(!title.overflow&&title.lines.length<=2)break;
   }
   if(title.overflow||title.lines.length>2)throw Error(`The name for #${details.rank} is too long to fit. Shorten it before exporting.`);
   ctx.textBaseline='alphabetic';ctx.font=`700 ${title.size}px ${family}`;
   const metrics=title.lines.map(line=>ctx.measureText(line));
-  const top=Math.min(...metrics.map((m,i)=>title.offsets[i]-(m.actualBoundingBoxAscent ?? title.size*.8)));
-  const bottom=Math.max(...metrics.map((m,i)=>title.offsets[i]+(m.actualBoundingBoxDescent ?? title.size*.2)));
-  const date=String(details.date || ''),rating=String(details.rating || '').toUpperCase();
+  const last=title.lines.length-1,lastOffset=title.offsets[last];
+  const top=Math.min(...metrics.map((m,i)=>title.offsets[i]-(m.actualBoundingBoxAscent ?? title.size*.8)),rating?lastOffset-(ratingMetrics.actualBoundingBoxAscent ?? 32*unit*.8):Infinity);
+  const bottom=Math.max(...metrics.map((m,i)=>title.offsets[i]+(m.actualBoundingBoxDescent ?? title.size*.2)),rating?lastOffset+(ratingMetrics.actualBoundingBoxDescent ?? 32*unit*.2):-Infinity);
   ctx.font=`italic ${24*unit}px ${family}`;const dateMetrics=ctx.measureText(date);
-  ctx.font=`700 ${26*unit}px ${SCORE_FONT}`;const ratingMetrics=ctx.measureText(rating);
-  const metaAscent=Math.max(date?(dateMetrics.actualBoundingBoxAscent ?? 24*unit*.8):0,rating?(ratingMetrics.actualBoundingBoxAscent ?? 26*unit*.8):0);
-  const metaDescent=Math.max(date?(dateMetrics.actualBoundingBoxDescent ?? 24*unit*.2):0,rating?(ratingMetrics.actualBoundingBoxDescent ?? 26*unit*.2):0);
-  const gap=date||rating?18*unit:0,height=bottom-top+gap+metaAscent+metaDescent;
+  const metaAscent=date?(dateMetrics.actualBoundingBoxAscent ?? 24*unit*.8):0;
+  const metaDescent=date?(dateMetrics.actualBoundingBoxDescent ?? 24*unit*.2):0;
+  const gap=date?18*unit:0,height=bottom-top+gap+metaAscent+metaDescent;
   const blockTop=rankTop+(rankBottom-rankTop-height)/2;
-  return {x,width,family,title,date,rating,nameBaseline:blockTop-top,nameTop:blockTop,nameBottom:blockTop+bottom-top,metaBaseline:blockTop+bottom-top+gap+metaAscent,metaTop:blockTop+bottom-top+gap,metaBottom:blockTop+height,dateMaxWidth:width-(rating?ratingMetrics.width+36*unit:0)};
+  return {x,width,nameWidth,family,title,date,rating,ratingX:x+Math.min(metrics[last].width,nameWidth)+ratingGap,ratingBaseline:blockTop-top+lastOffset,nameBaseline:blockTop-top,nameTop:blockTop,nameBottom:blockTop+bottom-top,metaBaseline:blockTop+bottom-top+gap+metaAscent,metaTop:blockTop+bottom-top+gap,metaBottom:blockTop+height,dateMaxWidth:width};
 }
 
 function legendFrame(ctx,box,unit,inset=false) {
@@ -313,12 +316,12 @@ export function drawLegendSlide(canvas,details,drawImage) {
 
   const header=legendHeaderLayout(ctx,details,unit,rankTop,rankBottom);
   ctx.font=`700 ${header.title.size}px ${header.family}`;ctx.fillStyle=ivory;
-  header.title.lines.forEach((line,index)=>ctx.fillText(line,header.x,header.nameBaseline+header.title.offsets[index],header.width));
+  header.title.lines.forEach((line,index)=>ctx.fillText(line,header.x,header.nameBaseline+header.title.offsets[index],header.nameWidth));
   ctx.font=`italic ${24*unit}px ${header.family}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#cec5b6';
   ctx.fillText(header.date,header.x,header.metaBaseline,header.dateMaxWidth);
   if(header.rating){
-    ctx.font=`700 ${26*unit}px ${SCORE_FONT}`;ctx.fillStyle=accent;ctx.textAlign='right';
-    ctx.fillText(header.rating,header.x+header.width,header.metaBaseline);ctx.textAlign='left';
+    ctx.font=`700 ${32*unit}px ${SCORE_FONT}`;ctx.fillStyle=accent;
+    ctx.fillText(header.rating,header.ratingX,header.ratingBaseline);
   }
 
   legendFrame(ctx,layout.frame,unit);

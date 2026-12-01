@@ -209,7 +209,7 @@ test('Legend image crops use the actual main and inset photo frames',async()=>{
   }
 });
 
-test('Legend keeps a consistent gap between short or wrapped names and the date/rating row',async()=>{
+test('Legend keeps ratings inline with short or wrapped names and a consistent gap before the date',async()=>{
   const {drawLegendSlide:draw}=await model;
   for(const size of [1160,2320])for(const title of ['Rainsville, AL','Dickens - Wellfleet, NE','Springfield - Monson - Brimfield - Sturbridge, MA']){
     const ctx=context2d(),unit=size/1160;
@@ -218,7 +218,10 @@ test('Legend keeps a consistent gap between short or wrapped names and the date/
     assert.ok(header.metaBottom<frame.y);
     assert.ok(header.title.lines.length<=2);
     const date=ctx.text.find(row=>row.text==='June 16th, 2025'),rating=ctx.text.find(row=>row.text==='EF2');
-    assert.equal(date.y,rating.y);assert.equal(date.x,header.x);assert.equal(rating.x,header.x+header.width);
+    assert.equal(date.x,header.x);assert.ok(date.y>rating.y);
+    assert.equal(rating.y,header.nameBaseline+header.title.offsets.at(-1));
+    ctx.font=rating.font;
+    assert.ok(rating.x>header.x);assert.ok(rating.x+ctx.measureText('EF2').width<=header.x+header.width);
   }
 });
 
