@@ -13,12 +13,15 @@
     'A tornado that deserves more recognition'
   ];
 
-  function dimensions(aspect) {
-    return { width: 1800, height: aspect === 'square' ? 1800 : 2250 };
+  const PHOTO_RADIUS = 12;
+  const LABEL_FONT = '"Favorites Label", "Barlow Condensed", "Arial Narrow", sans-serif';
+
+  function dimensions() {
+    return { width: 1800, height: 1800 };
   }
 
-  function layout(aspect) {
-    const { width, height } = dimensions(aspect);
+  function layout() {
+    const { width, height } = dimensions();
     const margin = 32, gap = 22, top = margin;
     const cardWidth = (width - margin * 2 - gap * 2) / 3;
     const cardHeight = (height - top - margin - gap * 2) / 3;
@@ -90,26 +93,26 @@
   }
 
   function render(ctx, options = {}) {
-    const grid = layout(options.aspect);
+    const grid = layout();
     ctx.save();
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, grid.width, grid.height);
     grid.cards.forEach((card, index) => {
       const item = options.items?.[index] || {};
       textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), card.prompt, {
-        size: 34, weight: '700', family: '"Favorites Label", "Barlow Condensed", "Arial Narrow", sans-serif', valign: 'middle'
+        size: 34, weight: '700', family: LABEL_FONT, valign: 'middle'
       });
 
       if (!options.template && item.img) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(card.photo.x, card.photo.y, card.photo.width, card.photo.height);
+        ctx.roundRect(card.photo.x, card.photo.y, card.photo.width, card.photo.height, PHOTO_RADIUS);
         ctx.clip();
         drawImage(ctx, item, card.photo);
         ctx.restore();
       }
       if (!options.template && item.caption) {
-        textBlock(ctx, item.caption, card.caption, { size: 28, family: 'Georgia, "Times New Roman", serif', style: 'italic' });
+        textBlock(ctx, item.caption, card.caption, { size: 28, weight: '700', family: LABEL_FONT });
       }
     });
     ctx.restore();
@@ -125,7 +128,7 @@
     return fontPromise;
   }
 
-  const api = { DEFAULT_PROMPTS, dimensions, layout, render, loadFont };
+  const api = { DEFAULT_PROMPTS, PHOTO_RADIUS, dimensions, layout, render, loadFont };
   root.FavoritesBoard = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

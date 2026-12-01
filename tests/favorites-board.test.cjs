@@ -15,9 +15,10 @@ function recordingContext() {
   return ctx;
 }
 
-test('both export formats keep nine separate photo and text cards inside the canvas', () => {
-  for (const aspect of ['portrait','square']) {
-    const grid = Board.layout(aspect);
+test('the square export keeps nine separate photo and text areas inside the canvas', () => {
+    const grid = Board.layout();
+    assert.equal(grid.width,1800);
+    assert.equal(grid.height,1800);
     assert.equal(grid.cards.length,9);
     grid.cards.forEach((card,index) => {
       assert.ok(card.x >= 0 && card.y >= 0);
@@ -27,7 +28,6 @@ test('both export formats keep nine separate photo and text cards inside the can
       assert.ok(card.caption.y + card.caption.height < card.y + card.height);
       if (index % 3) assert.ok(card.x > grid.cards[index-1].x + card.width);
     });
-  }
 });
 
 test('the filled board uses the exact chosen images and editable answers, including the ninth slot', () => {

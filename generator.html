@@ -391,7 +391,7 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
 
     <div class="card favorites-only" id="favorites-controls">
       <div class="card-title">Your favorites board</div>
-      <div class="control-group"><label for="favorites-aspect">Canvas</label><select id="favorites-aspect" onchange="onFavoritesInput(true)"><option value="portrait">Portrait · 4:5</option><option value="square">Square · 1:1</option></select></div>
+      <p class="preset-note" style="margin-bottom:10px">Square canvas · 1800 × 1800</p>
       <p class="preset-note">Edit any category and caption below. Choose database photos or upload your own; drag and zoom to frame them. Text saves on this device. Export at any stage.</p>
     </div>
 
@@ -1003,7 +1003,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
-<script src="favorites-board.js?v=compact-2"></script>
+<script src="favorites-board.js?v=square-3"></script>
 <script>
 // â•â• CONSTANTS â•â•
 const SIZE = 1080;        // canvas px
@@ -1214,13 +1214,12 @@ function getLayoutMode() {
   return value === '1' || value === 'compare' || value === 'guide' || value === 'favorites' ? value : '4';
 }
 
-const FAVORITES_CONTROL_IDS = ['favorites-aspect',
+const FAVORITES_CONTROL_IDS = [
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)];
 
 function getFavoritesOptions() {
   return {
-    aspect: document.getElementById('favorites-aspect').value,
     items: slots.map((slot,i) => ({ ...slot,
       prompt: document.getElementById(`favorite-prompt-${i}`).value,
       caption: document.getElementById(`favorite-caption-${i}`).value
@@ -1256,7 +1255,7 @@ async function downloadFavoritesTemplate() {
   try {
     await FavoritesBoard.loadFont();
     const options = { ...getFavoritesOptions(), template: true };
-    const dims = FavoritesBoard.dimensions(options.aspect);
+    const dims = FavoritesBoard.dimensions();
     const canvas = document.createElement('canvas');
     canvas.width = dims.width; canvas.height = dims.height;
     FavoritesBoard.render(canvas.getContext('2d'), options);
@@ -1280,7 +1279,7 @@ function getTextPhotoGap(placement = getTextPlacementMode()) {
 }
 
 function getBaseCanvasDimensions(mode = getLayoutMode()) {
-  if (mode === 'favorites') return FavoritesBoard.dimensions(document.getElementById('favorites-aspect').value);
+  if (mode === 'favorites') return FavoritesBoard.dimensions();
   if (mode === 'compare') return { width: COMPARE_CANVAS_WIDTH, height: COMPARE_CANVAS_HEIGHT };
   if (mode === 'guide') return { width: SIZE, height: SIZE };
   if (mode !== '1') return { width: SIZE, height: SIZE };
@@ -1434,7 +1433,7 @@ function getGridLayout(mode = getLayoutMode(), placement = getTextPlacementMode(
   const canvasH = canvas.height;
 
   if (mode === 'favorites') {
-    const grid = FavoritesBoard.layout(document.getElementById('favorites-aspect').value);
+    const grid = FavoritesBoard.layout();
     return { imgSize: Math.min(grid.photoWidth, grid.photoHeight), imgWidth: grid.photoWidth, imgHeight: grid.photoHeight,
       positions: grid.cards.map(card => [card.photo.x, card.photo.y]), bandHeight: 0, canvasWidth: canvasW, canvasHeight: canvasH };
   }
@@ -1611,7 +1610,7 @@ function getGridCornerRadius(mode = getLayoutMode(), placement = getTextPlacemen
 }
 
 function getCornerRadius() {
-  if (getLayoutMode() === 'favorites') return 0;
+  if (getLayoutMode() === 'favorites') return FavoritesBoard.PHOTO_RADIUS;
   return getGridCornerRadius();
 }
 
@@ -1780,7 +1779,6 @@ const PRESET_CONTROL_IDS = [
   'top100-estimate-label','top30-photo-rounded','top30-style','top30-count',
   'top30-header-color','top30-accent-color','top30-estimate-color',
   'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim',
-  'favorites-aspect',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)
 ];
@@ -2402,7 +2400,7 @@ function updateOneRatioUI() {
     grid.style.setProperty('--guide-slot-ratio', `${SIZE} / ${Math.max(2, guide.bottom - guide.top)}`);
     grid.classList.toggle('compare-mode', mode === 'compare');
     grid.classList.toggle('guide-mode', mode === 'guide');
-    const favoriteBox = FavoritesBoard.layout(document.getElementById('favorites-aspect').value);
+    const favoriteBox = FavoritesBoard.layout();
     grid.style.setProperty('--favorites-photo-ratio', `${favoriteBox.photoWidth} / ${favoriteBox.photoHeight}`);
   }
   const matchup = document.getElementById('matchup-controls');
