@@ -1,6 +1,7 @@
 // A one-record slide with a scoreboard header, photos, and explanation below.
 const SCORE_FONT = '"Ranked Scoreboard", "Barlow Condensed", Impact, "Arial Narrow", sans-serif';
 const LABEL_SIZE = 22;
+const LEGEND_DATE_SIZE = 28;
 let scoreFontPromise;
 const DEFAULT_COLORS = {header:'#193b30',accent:'#b16442',estimate:'#e9e3cd'};
 const MEDAL_COLORS = {
@@ -264,9 +265,9 @@ export function legendHeaderLayout(ctx,details,unit,rankTop,rankBottom) {
   const last=title.lines.length-1,lastOffset=title.offsets[last];
   const top=Math.min(...metrics.map((m,i)=>title.offsets[i]-(m.actualBoundingBoxAscent ?? title.size*.8)),rating?lastOffset-(ratingMetrics.actualBoundingBoxAscent ?? title.size*.8):Infinity);
   const bottom=Math.max(...metrics.map((m,i)=>title.offsets[i]+(m.actualBoundingBoxDescent ?? title.size*.2)),rating?lastOffset+(ratingMetrics.actualBoundingBoxDescent ?? title.size*.2):-Infinity);
-  ctx.font=`italic ${24*unit}px ${family}`;const dateMetrics=ctx.measureText(date);
-  const metaAscent=date?(dateMetrics.actualBoundingBoxAscent ?? 24*unit*.8):0;
-  const metaDescent=date?(dateMetrics.actualBoundingBoxDescent ?? 24*unit*.2):0;
+  ctx.font=`italic ${LEGEND_DATE_SIZE*unit}px ${family}`;const dateMetrics=ctx.measureText(date);
+  const metaAscent=date?(dateMetrics.actualBoundingBoxAscent ?? LEGEND_DATE_SIZE*unit*.8):0;
+  const metaDescent=date?(dateMetrics.actualBoundingBoxDescent ?? LEGEND_DATE_SIZE*unit*.2):0;
   const gap=date?18*unit:0,height=bottom-top+gap+metaAscent+metaDescent;
   const blockTop=rankTop+(rankBottom-rankTop-height)/2;
   return {x,width,nameWidth,family,title,date,rating,ratingX:x+Math.min(metrics[last].width,nameWidth)+ratingGap,ratingBaseline:blockTop-top+lastOffset,nameBaseline:blockTop-top,nameTop:blockTop,nameBottom:blockTop+bottom-top,metaBaseline:blockTop+bottom-top+gap+metaAscent,metaTop:blockTop+bottom-top+gap,metaBottom:blockTop+height,dateMaxWidth:width};
@@ -297,7 +298,7 @@ export function drawLegendSlide(canvas,details,drawImage) {
     shade.addColorStop(0,'rgba(5,8,13,.44)');shade.addColorStop(.3,'rgba(5,8,13,0)');shade.addColorStop(.78,'rgba(5,8,13,0)');shade.addColorStop(1,'rgba(5,8,13,.36)');
     ctx.fillStyle=shade;ctx.fillRect(0,0,size,size);
     const titleShade=ctx.createLinearGradient(0,0,0,250*unit);
-    titleShade.addColorStop(0,'rgba(3,5,9,.34)');titleShade.addColorStop(.7,'rgba(3,5,9,.34)');titleShade.addColorStop(1,'rgba(3,5,9,0)');
+    titleShade.addColorStop(0,'rgba(3,5,9,.56)');titleShade.addColorStop(.7,'rgba(3,5,9,.56)');titleShade.addColorStop(1,'rgba(3,5,9,0)');
     ctx.fillStyle=titleShade;ctx.fillRect(0,0,size,250*unit);
   }else if(background.mode==='ink'){
     const glow=ctx.createRadialGradient(size*.7,size*.45,0,size*.7,size*.45,size*.8);
@@ -315,20 +316,25 @@ export function drawLegendSlide(canvas,details,drawImage) {
   const rankMetrics=ctx.measureText(rank),rankTop=baseline-(rankMetrics.actualBoundingBoxAscent ?? rankSize*.72);
   const rankBottom=baseline+(rankMetrics.actualBoundingBoxDescent ?? 0);
   ctx.fillStyle=legendGold(ctx,rankTop,rankBottom,onLight);ctx.fillText(rank,96*unit,baseline,166*unit);
-  ctx.font=`700 ${30*unit}px ${SCORE_FONT}`;ctx.fillStyle='#c5a464';ctx.fillText('#',62*unit,rankTop+29*unit);
+  ctx.font=`700 ${36*unit}px ${SCORE_FONT}`;ctx.fillStyle='#dfc27e';ctx.fillText('#',62*unit,rankTop+33*unit);
   ctx.fillStyle='#bd9956';ctx.fillRect(286*unit,rankTop,unit,rankBottom-rankTop);
 
   const header=legendHeaderLayout(ctx,details,unit,rankTop,rankBottom);
   ctx.save();
-  if(!onLight){ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=4*unit;ctx.shadowOffsetY=2*unit;}
+  if(!onLight){ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=6*unit;ctx.shadowOffsetY=3*unit;}
+  ctx.strokeStyle=onLight?'rgba(255,255,255,.55)':'rgba(0,0,0,.8)';ctx.lineWidth=1.8*unit;ctx.lineJoin='round';
   ctx.font=`700 ${header.title.size}px ${header.family}`;ctx.fillStyle=ivory;
-  header.title.lines.forEach((line,index)=>ctx.fillText(line,header.x,header.nameBaseline+header.title.offsets[index],header.nameWidth));
+  header.title.lines.forEach((line,index)=>{
+    const y=header.nameBaseline+header.title.offsets[index];
+    ctx.strokeText(line,header.x,y,header.nameWidth);ctx.fillText(line,header.x,y,header.nameWidth);
+  });
   if(header.rating){
     ctx.fillStyle=accent;
+    ctx.strokeText(header.rating,header.ratingX,header.ratingBaseline);
     ctx.fillText(header.rating,header.ratingX,header.ratingBaseline);
   }
   ctx.restore();
-  ctx.font=`italic ${24*unit}px ${header.family}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#cec5b6';
+  ctx.font=`italic ${LEGEND_DATE_SIZE*unit}px ${header.family}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#ddd4c5';
   ctx.fillText(header.date,header.x,header.metaBaseline,header.dateMaxWidth);
 
   legendFrame(ctx,layout.frame,unit);

@@ -16,6 +16,7 @@ function context2d(){
   return {font:'400 28px Arial',text:[],
     measureText(text){return {width:Array.from(text).length*Number(this.font.match(/([\d.]+)px/)[1])*.56};},
     fillText(text,x,y){this.text.push({text,x,y,font:this.font,color:this.fillStyle});},
+    strokeText(){},
     createLinearGradient(){return {addColorStop(){}};},
     createRadialGradient(){return {addColorStop(){}};},
     save(){},restore(){},clearRect(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},roundRect(){},clip(){},fill(){},stroke(){}};
