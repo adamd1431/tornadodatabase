@@ -126,7 +126,9 @@
         ctx.stroke();
         ctx.restore();
         const promptBox = { x: card.photo.x + 24, y: card.photo.y + 24, width: card.photo.width - 48, height: card.photo.height - 48 };
-        textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), promptBox, {
+        const prompt = String(item.prompt ?? DEFAULT_PROMPTS[index]).trim();
+        const sentencePrompt = prompt.charAt(0).toUpperCase() + prompt.slice(1);
+        textBlock(ctx, sentencePrompt, promptBox, {
           size: 36, weight: '400', family: LABEL_FONT, valign: 'middle'
         });
         return;

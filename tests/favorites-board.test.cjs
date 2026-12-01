@@ -42,7 +42,7 @@ test('the filled board uses the exact chosen images and editable answers, includ
 test('a blank template retains custom prompts and excludes all selected photos and answers', () => {
   const ctx = recordingContext();
   Board.render(ctx, { template:true, title:'My collection', items:[{ prompt:'Custom category', caption:'Private answer', img:{width:1,height:1} }] });
-  assert.ok(ctx.calls.some(call=>call.text==='CUSTOM CATEGORY'));
+  assert.ok(ctx.calls.some(call=>call.text==='Custom category'));
   assert.ok(!ctx.calls.some(call=>call.text==='My collection'));
   assert.ok(!ctx.calls.some(call=>call.type==='image' || call.text==='Private answer'));
 });
@@ -51,7 +51,7 @@ test('partial and empty boards export without inventing personal favorites', () 
   const ctx = recordingContext();
   assert.doesNotThrow(()=>Board.render(ctx,{template:true}));
   assert.equal(ctx.calls.filter(call=>call.type==='image').length,0);
-  assert.ok(ctx.calls.some(call=>call.text.includes('MY FAVORITE TORNADO')));
+  assert.ok(ctx.calls.some(call=>call.text.includes('My favorite tornado')));
   assert.ok(!ctx.calls.some(call=>/Elie|Smithville|Nebraska/.test(call.text || '')));
 });
 
