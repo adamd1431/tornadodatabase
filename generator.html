@@ -360,6 +360,7 @@ body.favorites-generator-mode .photo-slot{aspect-ratio:var(--favorites-photo-rat
 .favorite-fields label,#favorites-controls label{display:block;font-size:14px;color:#b9cbd7;margin-bottom:7px}
 .favorite-fields textarea{display:block;width:100%;resize:vertical;min-height:76px;padding:10px;font:14px/1.4 "Inter",sans-serif;border:1px solid var(--border-hover);border-radius:8px;background:var(--surface);color:var(--text)}
 .favorite-fields textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.favorite-fields input{display:block;width:100%;padding:10px;font:14px/1.4 "Inter",sans-serif;border:1px solid var(--border-hover);border-radius:8px;background:var(--surface);color:var(--text)}
 .favorite-fields+.photo-slot{margin-top:2px}
 #favorites-controls input,#favorites-controls select{font-size:16px;min-height:42px}
 #favorites-controls .preset-note{font-size:14px;line-height:1.5}
@@ -392,7 +393,8 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
     <div class="card favorites-only" id="favorites-controls">
       <div class="card-title">Your favorites board</div>
       <p class="preset-note" style="margin-bottom:10px">Square canvas · 1800 × 1800</p>
-      <p class="preset-note">Edit any category and caption below. Choose database photos or upload your own; drag and zoom to frame them. Text saves on this device. Export at any stage.</p>
+      <div class="control-group"><label for="favorites-slide">Preview slide</label><select id="favorites-slide" onchange="onFavoritesInput()"><option value="prompts">Slide 1 · Text prompts</option><option value="photos">Slide 2 · Photos + captions</option></select></div>
+      <p class="preset-note">Slide 1 is the text-only prompt grid. Slide 2 shows your nine photos with one caption line each. Edit the categories and captions below, then download both slides together. Text saves on this device.</p>
     </div>
 
     <!-- PHOTO SLOTS -->
@@ -845,7 +847,8 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
         </button>
       </div>
       <div class="favorites-only" id="favorites-export">
-        <button class="btn" id="favorites-template-btn" onclick="downloadFavoritesTemplate()">Download blank template</button>
+        <button class="btn" id="favorites-template-btn" onclick="downloadFavoritesTemplate()">Download slide 1 · Prompts</button>
+        <button class="btn" id="favorites-pair-btn" onclick="downloadFavoritesSlides()">Download both slides · ZIP</button>
       </div>
       <div class="top100-status top100-only" id="top100-status"></div>
     </div>
@@ -1003,7 +1006,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
-<script src="favorites-board.js?v=square-3"></script>
+<script src="favorites-board.js?v=two-slides-4"></script>
 <script>
 // â•â• CONSTANTS â•â•
 const SIZE = 1080;        // canvas px
@@ -1093,7 +1096,7 @@ async function initGeneratorMode() {
     document.getElementById('layout-mode').value = 'favorites';
     document.title = 'Nine Favorites Generator - Tornado Database';
     document.querySelector('h1').innerHTML = 'Nine <em>favorites</em>';
-    document.querySelector('.sub').textContent = 'Make a personal tornado photo board. Customize nine categories, add your photos and captions, and export the board or a blank prompt template.';
+    document.querySelector('.sub').textContent = 'Create two square slides: a text-only prompt grid, followed by your nine photos with one caption line each.';
     onLayoutInput();
   }
   if (!IS_RANKED_LIST_GENERATOR) return;
@@ -1215,11 +1218,13 @@ function getLayoutMode() {
 }
 
 const FAVORITES_CONTROL_IDS = [
+  'favorites-slide',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)];
 
 function getFavoritesOptions() {
   return {
+    template: document.getElementById('favorites-slide').value === 'prompts',
     items: slots.map((slot,i) => ({ ...slot,
       prompt: document.getElementById(`favorite-prompt-${i}`).value,
       caption: document.getElementById(`favorite-caption-${i}`).value
@@ -1238,7 +1243,7 @@ function loadFavoritesDraft() {
   try {
     const values = JSON.parse(localStorage.getItem('utwx:nineFavorites:v1') || '{}');
     FAVORITES_CONTROL_IDS.forEach(id => {
-      if (typeof values[id] === 'string') document.getElementById(id).value = values[id];
+      if (typeof values[id] === 'string') document.getElementById(id).value = id.startsWith('favorite-caption-') ? FavoritesBoard.singleLine(values[id]) : values[id];
     });
   } catch {}
 }
@@ -1259,9 +1264,29 @@ async function downloadFavoritesTemplate() {
     const canvas = document.createElement('canvas');
     canvas.width = dims.width; canvas.height = dims.height;
     FavoritesBoard.render(canvas.getContext('2d'), options);
-    downloadBlob(await canvasToPngBlob(canvas), 'tornado-favorites-blank-template.png');
+    downloadBlob(await canvasToPngBlob(canvas), 'nine-favorites-slide-1-prompts.png');
   } catch (error) {
     alert(error.message || 'Could not download the blank template.');
+  } finally { button.disabled = false; }
+}
+
+async function downloadFavoritesSlides() {
+  const button = document.getElementById('favorites-pair-btn');
+  button.disabled = true;
+  try {
+    await FavoritesBoard.loadFont();
+    const options = getFavoritesOptions();
+    const dims = FavoritesBoard.dimensions();
+    const files = [];
+    for (const template of [true, false]) {
+      const canvas = document.createElement('canvas');
+      canvas.width = dims.width; canvas.height = dims.height;
+      FavoritesBoard.render(canvas.getContext('2d'), { ...options, template });
+      files.push({ name: template ? '01-prompts.png' : '02-photos.png', blob: await canvasToPngBlob(canvas) });
+    }
+    downloadBlob(await buildZip(files), 'nine-favorites-two-slides.zip');
+  } catch (error) {
+    alert(error.message || 'Could not download the two slides.');
   } finally { button.disabled = false; }
 }
 
@@ -1779,6 +1804,7 @@ const PRESET_CONTROL_IDS = [
   'top100-estimate-label','top30-photo-rounded','top30-style','top30-count',
   'top30-header-color','top30-accent-color','top30-estimate-color',
   'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim',
+  'favorites-slide',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)
 ];
@@ -2622,8 +2648,8 @@ function buildSlots() {
       </div>
       <input type="file" id="upload-${i}" accept="image/*" style="display:none" onchange="handleUpload(${i},this)">
       <div class="favorite-fields favorites-only">
-        <label for="favorite-caption-${i}">Your answer / caption</label>
-        <textarea id="favorite-caption-${i}" maxlength="160" rows="2" placeholder="Name, date, or your answer…" oninput="onFavoritesInput()"></textarea>
+        <label for="favorite-caption-${i}">Caption (one line)</label>
+        <input id="favorite-caption-${i}" type="text" maxlength="160" placeholder="Name, year, or short answer…" oninput="onFavoritesInput()">
       </div>
     `;
     grid.appendChild(wrap);
@@ -3251,7 +3277,7 @@ function updateStatus() {
   const btn = document.getElementById('dl-btn');
   if (getLayoutMode() === 'favorites') {
     dot.className = 'dot ok';
-    txt.textContent = `${filled}/9 photos selected - export the board or blank template`;
+    txt.textContent = `${filled}/9 photos selected · Slide 1: prompts · Slide 2: photos and captions`;
     btn.disabled = false;
     return;
   }
@@ -7706,7 +7732,9 @@ async function downloadImg() {
     if (getLayoutMode() === 'favorites') await FavoritesBoard.loadFont();
     renderMain({ showGuides: false });
     const canvas = document.getElementById('main-canvas');
-    const filename = getLayoutMode() === 'favorites' ? 'my-tornado-favorites.png' : `slide-${canvas.width}x${canvas.height}.png`;
+    const filename = getLayoutMode() === 'favorites'
+      ? (getFavoritesOptions().template ? 'nine-favorites-slide-1-prompts.png' : 'nine-favorites-slide-2-photos.png')
+      : `slide-${canvas.width}x${canvas.height}.png`;
     const blobPromise = canvasToPngBlob(canvas);
     renderMain();
     downloadBlob(await blobPromise, filename);
@@ -7728,7 +7756,7 @@ async function downloadImg() {
 Object.assign(window,{
   openModal,closeModal,closeModalIfBg,modalBack,filterDB,
   openTornadoGallery,selectCategory,pickImageForCrop,onCropZoom,confirmCrop,
-  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,downloadFavoritesTemplate,
+  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,downloadFavoritesTemplate,downloadFavoritesSlides,
   schedRender,onLayoutInput,onTextPlacementInput,onTextLayoutInput,onFontFaceChange,applyOneRatioPreset,toggleHighlightUI,toggleShadowUI,toggleCircleGradientUI,toggleBlackOpacityUI,toggleStrokeUI,
   applySelectedPreset,saveCurrentPreset,deleteSelectedPreset,
   syncColorFromHex,syncHighlightHex,syncShadowHex,syncStrokeHex,downloadImg,generateTop100Set,generateTop30Set,generateTop30TestSlide,generateTop100TestSlide,syncTop30ButtonLabel,onTop30CountKeydown,

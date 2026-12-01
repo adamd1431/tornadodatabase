@@ -26,15 +26,15 @@
     const cardWidth = (width - margin * 2 - gap * 2) / 3;
     const cardHeight = (height - top - margin - gap * 2) / 3;
     const photoWidth = cardWidth;
-    const photoHeight = cardHeight - 146;
+    const photoHeight = cardHeight - 50;
     const cards = Array.from({ length: 9 }, (_, index) => {
       const x = margin + (index % 3) * (cardWidth + gap);
       const y = top + Math.floor(index / 3) * (cardHeight + gap);
       return {
         x, y, width: cardWidth, height: cardHeight,
-        prompt: { x, y, width: photoWidth, height: 64 },
-        photo: { x, y: y + 72, width: photoWidth, height: photoHeight },
-        caption: { x, y: y + 84 + photoHeight, width: photoWidth, height: 60 }
+        prompt: { x, y, width: photoWidth, height: cardHeight },
+        photo: { x, y, width: photoWidth, height: photoHeight },
+        caption: { x, y: y + 12 + photoHeight, width: photoWidth, height: 36 }
       };
     });
     return { width, height, cards, photoWidth, photoHeight };
@@ -92,6 +92,24 @@
     ctx.drawImage(image, box.x + (box.width - width) / 2 + ox, box.y + (box.height - height) / 2 + oy, width, height);
   }
 
+  function singleLine(value) {
+    return String(value || '').trim().replace(/\s*[\r\n]+\s*/g, ' · ').replace(/\s+/g, ' ');
+  }
+
+  function captionLine(ctx, value, box) {
+    const text = singleLine(value);
+    let size = 30;
+    do {
+      ctx.font = `normal 700 ${size}px ${LABEL_FONT}`;
+      if (ctx.measureText(text).width <= box.width) break;
+      size -= 1;
+    } while (size > 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, box.x + box.width / 2, box.y, box.width);
+  }
+
   function render(ctx, options = {}) {
     const grid = layout();
     ctx.save();
@@ -99,9 +117,12 @@
     ctx.fillRect(0, 0, grid.width, grid.height);
     grid.cards.forEach((card, index) => {
       const item = options.items?.[index] || {};
-      textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), card.prompt, {
-        size: 34, weight: '700', family: LABEL_FONT, valign: 'middle'
-      });
+      if (options.template) {
+        textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), card.prompt, {
+          size: 38, weight: '700', family: LABEL_FONT, valign: 'middle'
+        });
+        return;
+      }
 
       if (!options.template && item.img) {
         ctx.save();
@@ -112,7 +133,7 @@
         ctx.restore();
       }
       if (!options.template && item.caption) {
-        textBlock(ctx, item.caption, card.caption, { size: 28, weight: '700', family: LABEL_FONT });
+        captionLine(ctx, item.caption, card.caption);
       }
     });
     ctx.restore();
@@ -128,7 +149,7 @@
     return fontPromise;
   }
 
-  const api = { DEFAULT_PROMPTS, PHOTO_RADIUS, dimensions, layout, render, loadFont };
+  const api = { DEFAULT_PROMPTS, PHOTO_RADIUS, dimensions, layout, render, singleLine, loadFont };
   root.FavoritesBoard = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

@@ -23,7 +23,7 @@ test('the square export keeps nine separate photo and text areas inside the canv
     grid.cards.forEach((card,index) => {
       assert.ok(card.x >= 0 && card.y >= 0);
       assert.ok(card.x + card.width <= grid.width && card.y + card.height <= grid.height);
-      assert.ok(card.prompt.y + card.prompt.height < card.photo.y);
+      assert.ok(card.prompt.y >= card.y && card.prompt.y + card.prompt.height <= card.y + card.height);
       assert.ok(card.photo.y + card.photo.height < card.caption.y);
       assert.ok(card.caption.y + card.caption.height < card.y + card.height);
       if (index % 3) assert.ok(card.x > grid.cards[index-1].x + card.width);
@@ -36,6 +36,7 @@ test('the filled board uses the exact chosen images and editable answers, includ
   Board.render(ctx, { items: images.map((img,i) => ({ img, prompt:`Category ${i}`, caption:`Answer ${i}` })) });
   assert.deepEqual(ctx.calls.filter(call=>call.type==='image').map(call=>call.image), images);
   for (let i=0;i<9;i++) assert.ok(ctx.calls.some(call=>call.text===`Answer ${i}`));
+  assert.ok(!ctx.calls.some(call=>/CATEGORY/.test(call.text || '')));
 });
 
 test('a blank template retains custom prompts and excludes all selected photos and answers', () => {
@@ -48,10 +49,34 @@ test('a blank template retains custom prompts and excludes all selected photos a
 
 test('partial and empty boards export without inventing personal favorites', () => {
   const ctx = recordingContext();
-  assert.doesNotThrow(()=>Board.render(ctx));
+  assert.doesNotThrow(()=>Board.render(ctx,{template:true}));
   assert.equal(ctx.calls.filter(call=>call.type==='image').length,0);
   assert.ok(ctx.calls.some(call=>call.text.includes('MY FAVORITE TORNADO')));
   assert.ok(!ctx.calls.some(call=>/Elie|Smithville|Nebraska/.test(call.text || '')));
+});
+
+test('the photo slide keeps each caption on one line and leaves out every category prompt', () => {
+  const ctx=recordingContext();
+  Board.render(ctx,{items:[{prompt:'Do not show on the photo slide',caption:'Elie, Manitoba\nJune 22, 2007',img:{width:600,height:600}}]});
+  const text=ctx.calls.filter(call=>call.type==='text');
+  assert.equal(text.length,1);
+  assert.equal(text[0].text,'Elie, Manitoba · June 22, 2007');
+});
+
+test('the paired download exports prompts first and photos second regardless of the active preview', async () => {
+  const html=fs.readFileSync(require.resolve('../generator.html'),'utf8');
+  const source=html.match(/async function downloadFavoritesSlides\(\) \{[\s\S]*?\n\}/)[0];
+  const rendered=[],packed=[],downloads=[],button={disabled:false};
+  const sandbox={document:{getElementById:()=>button,createElement:()=>({getContext:()=>({})})},
+    FavoritesBoard:{loadFont:async()=>{},dimensions:()=>({width:1800,height:1800}),render(ctx,options){rendered.push(options.template);}},
+    getFavoritesOptions:()=>({template:false,items:[]}),canvasToPngBlob:async()=>new Uint8Array([1,2,3]),
+    buildZip:async files=>{packed.push(...files);return 'zip';},downloadBlob:(blob,name)=>downloads.push({blob,name}),
+    alert:message=>assert.fail(message)};
+  vm.createContext(sandbox);vm.runInContext(source,sandbox);await vm.runInContext('downloadFavoritesSlides()',sandbox);
+  assert.deepEqual(rendered,[true,false]);
+  assert.deepEqual(packed.map(file=>file.name),['01-prompts.png','02-photos.png']);
+  assert.equal(downloads[0].name,'nine-favorites-two-slides.zip');
+  assert.equal(button.disabled,false);
 });
 
 test('favorites needs nine slots while the existing generator layouts keep their counts', () => {
