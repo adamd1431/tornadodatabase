@@ -45,6 +45,26 @@ test('switching between list types during debounce saves each edited list to its
  assert.deepEqual(client.calls.map(x=>[x.filters.find(([k])=>k==='id')[1],x.payload.items[0].id]),[['t-list','t'],['c-list','c']]);
 });
 
+test('moving directly between distant ranks shifts entries and keeps every estimate with its record',async()=>{
+ const m=await model,c=vm.createContext(pageContext({supabase:{},...m}));vm.runInContext(moduleBody('user-lists.html'),c);
+ vm.runInContext("renderAll=()=>{};scheduleSave=()=>{};currentUser={id:'u'};activeList={id:'l',owner_id:'u',items:Array.from({length:100},(_,i)=>({id:String(i+1),estimate:(i+1)+' MPH'}))};",c);
+ assert.equal(vm.runInContext("moveToRank('74',10)",c),10);
+ let items=JSON.parse(vm.runInContext('JSON.stringify(activeList.items)',c));
+ assert.equal(items.length,100);assert.deepEqual(items[9],{id:'74',estimate:'74 MPH'});assert.equal(items[10].id,'10');assert.equal(items[73].id,'73');assert.equal(new Set(items.map(item=>item.id)).size,100);
+ assert.equal(vm.runInContext("moveToRank('74',90)",c),90);
+ items=JSON.parse(vm.runInContext('JSON.stringify(activeList.items)',c));
+ assert.deepEqual(items[89],{id:'74',estimate:'74 MPH'});assert.equal(items[88].id,'90');assert.equal(items[90].id,'91');
+});
+
+test('direct moves reject invalid ranks, missing entries, and another user’s list',async()=>{
+ const m=await model,c=vm.createContext(pageContext({supabase:{},...m}));vm.runInContext(moduleBody('user-lists.html'),c);
+ vm.runInContext("renderAll=()=>{};scheduleSave=()=>{};currentUser={id:'u'};activeList={id:'l',owner_id:'u',items:[{id:'a',estimate:'240 MPH'},{id:'b'}]};",c);
+ for(const rank of ['','abc',0,3,1.5,-1]) assert.equal(vm.runInContext(`moveToRank('a',${JSON.stringify(rank)})`,c),false);
+ assert.equal(vm.runInContext("moveToRank('missing',1)",c),false);
+ vm.runInContext("currentUser={id:'other'}",c);assert.equal(vm.runInContext("moveToRank('a',2)",c),false);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(activeList.items)',c)),[{id:'a',estimate:'240 MPH'},{id:'b'}]);
+});
+
 test('cyclone contribution loading pages approved records and media, excludes unapproved parents, and supports account totals',async()=>{
  const {loadCycloneLeaderboardContributions:load}=await contributions;
  const client=mockClient({tropical_cyclones:Array.from({length:1001},(_,i)=>({id:String(i),status:'approved',created_by:'u'})),cyclone_uploads:[{id:'a',status:'approved',parentStatus:'approved',user_id:'u'},{id:'b',status:'pending',parentStatus:'approved',user_id:'u'},{id:'c',status:'approved',parentStatus:'pending',user_id:'u'},{id:'d',status:'approved',parentStatus:'approved',user_id:'other'}]});

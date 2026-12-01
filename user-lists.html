@@ -57,6 +57,12 @@ textarea{min-height:76px;resize:vertical}input:focus,textarea:focus,select:focus
 .slot-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.icon-btn{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border-hover);background:transparent;color:var(--muted);cursor:pointer}.icon-btn:hover{color:var(--text);background:rgba(255,255,255,.05)}.icon-btn:disabled{opacity:.35;cursor:not-allowed}
 .state{padding:50px 18px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}.state strong{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
 .empty-note{color:var(--muted);font-size:13px;line-height:1.5}
+.rank-move{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px;max-width:220px}
+.rank-move label{flex-basis:100%;font-size:14px;color:var(--muted)}
+.rank-move input{width:80px;min-width:0;height:38px;padding:8px;font-size:16px}
+.rank-move .btn{height:38px;font-size:14px;padding:8px 12px}
+.rank-move-note{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+.slot{scroll-margin-top:120px}
 @media(max-width:800px){.top100-switcher a{padding:8px 5px;font-size:12px}nav{padding:0 14px;gap:10px}.brand{flex:0 0 auto}.nav-right{padding-bottom:4px;scrollbar-width:none}.nav-right::-webkit-scrollbar{display:none}.btn{min-height:40px;padding:9px 12px}.page{padding:26px 14px 64px}.head,.viewer-head{display:block}.head h1{font-size:clamp(31px,10vw,44px);letter-spacing:-1.4px}.sub{font-size:14px}.top100-switcher{position:sticky;top:58px;z-index:35;margin-bottom:14px}.viewer-actions{justify-content:flex-start;margin-top:12px}.layout{grid-template-columns:1fr}.panel{padding:14px;border-radius:12px}.edit-grid{grid-template-columns:1fr}.add-box{grid-template-columns:1fr;gap:10px;padding:12px}.results{max-height:52vh}.thumb,.thumb-placeholder{display:none}.rank{flex-basis:44px;width:44px;height:44px;font-size:15px}.slot{align-items:flex-start;gap:9px;padding:11px;border-radius:11px}.slot-name,.slot-meta{white-space:normal}.slot-name{line-height:1.25}.slot-actions{align-self:stretch;flex-direction:column;gap:5px}.icon-btn{width:40px;height:36px}.stats-row .stat{flex:1;min-width:0}.open-toggle{width:100%}.nav-right .hide-mobile{display:none}}
 </style>
 <link rel="stylesheet" href="mobile.css?v=phone-2">
@@ -528,6 +534,15 @@ function moveItem(tornadoId, rank) {
   setListRank(tornadoId, rank);
 }
 
+function moveToRank(tornadoId, value) {
+  if (!activeList || !isOwner(activeList) || !findListEntry(tornadoId)) return false;
+  const rank = Number(value);
+  if (!Number.isInteger(rank) || rank < 1 || rank > listItems().length) return false;
+  const previousRank = listItems().findIndex(id => String(id) === String(tornadoId)) + 1;
+  if (rank !== previousRank) setListRank(tornadoId, rank);
+  return rank;
+}
+
 function moveDirection(tornadoId, direction) {
   const ids = listItems();
   const index = ids.findIndex(id => String(id) === String(tornadoId));
@@ -641,6 +656,8 @@ function renderActiveList() {
 
     ${ownerCanEdit ? renderEditor() : ""}
 
+    ${ownerCanEdit && count > 1 ? `<p class="rank-move-note">Use “Move to rank” on a card to jump to any position. The other entries shift automatically.</p>` : ""}
+
     <div class="slots" id="slotList">
       ${renderSlots(ownerCanEdit)}
     </div>
@@ -741,6 +758,11 @@ function renderSlots(ownerCanEdit) {
         <div class="slot-meta">${esc(states)}</div>
         ${estimate ? `<div class="slot-estimate">Estimate: ${esc(estimate)}</div>` : ""}
         ${ownerCanEdit ? `<label class="estimate-edit"><span>Estimate</span><input type="text" value="${esc(estimate)}" placeholder="ex: 240 MPH" data-estimate-id="${esc(id)}"></label>` : ""}
+        ${ownerCanEdit ? `<form class="rank-move" data-move-id="${esc(id)}" aria-label="Move ${esc(title)} to a rank">
+          <label for="move-rank-${rank}">Move to rank</label>
+          <input id="move-rank-${rank}" name="rank" type="number" min="1" max="${ids.length}" step="1" value="${rank}" required inputmode="numeric">
+          <button class="btn" type="submit">Move</button>
+        </form>` : ""}
       </div>
       ${ownerCanEdit ? `<div class="slot-actions">
         <button class="icon-btn" type="button" data-action="up" title="Move up" ${rank <= 1 ? "disabled" : ""}>&uarr;</button>
@@ -847,6 +869,22 @@ function bindEditor() {
     });
   });
 
+  document.querySelectorAll('.rank-move').forEach(form => {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const id = form.dataset.moveId;
+      const input = form.querySelector('input[name="rank"]');
+      if (!input.reportValidity()) return;
+      const rank = moveToRank(id, input.value);
+      if (rank === false) return;
+      const movedRow = [...document.querySelectorAll('#slotList .slot')].find(row => row.dataset.id === id);
+      movedRow?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const nextInput = movedRow?.querySelector('.rank-move input');
+      nextInput?.focus({ preventScroll: true });
+      nextInput?.select();
+    });
+  });
+
   document.querySelectorAll(".slot").forEach(slot => {
     const rank = Number(slot.dataset.rank);
     slot.addEventListener("dragover", event => event.preventDefault());
@@ -857,6 +895,7 @@ function bindEditor() {
     });
     if (slot.dataset.id) {
       slot.addEventListener("dragstart", event => {
+        if (event.target.closest('input,button,form')) { event.preventDefault(); return; }
         slot.classList.add("dragging");
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", slot.dataset.id);
