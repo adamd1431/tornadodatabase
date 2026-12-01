@@ -391,8 +391,6 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
 
     <div class="card favorites-only" id="favorites-controls">
       <div class="card-title">Your favorites board</div>
-      <div class="control-group"><label for="favorites-title">Title</label><input id="favorites-title" type="text" maxlength="100" value="My tornado favorites" oninput="onFavoritesInput()"></div>
-      <div class="control-group"><label for="favorites-byline">Name or handle (optional)</label><input id="favorites-byline" type="text" maxlength="80" placeholder="@yourname" oninput="onFavoritesInput()"></div>
       <div class="control-group"><label for="favorites-aspect">Canvas</label><select id="favorites-aspect" onchange="onFavoritesInput(true)"><option value="portrait">Portrait · 4:5</option><option value="square">Square · 1:1</option></select></div>
       <p class="preset-note">Edit any category and caption below. Choose database photos or upload your own; drag and zoom to frame them. Text saves on this device. Export at any stage.</p>
     </div>
@@ -1005,7 +1003,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
-<script src="favorites-board.js?v=plain-1"></script>
+<script src="favorites-board.js?v=compact-2"></script>
 <script>
 // â•â• CONSTANTS â•â•
 const SIZE = 1080;        // canvas px
@@ -1216,14 +1214,12 @@ function getLayoutMode() {
   return value === '1' || value === 'compare' || value === 'guide' || value === 'favorites' ? value : '4';
 }
 
-const FAVORITES_CONTROL_IDS = ['favorites-title','favorites-byline','favorites-aspect',
+const FAVORITES_CONTROL_IDS = ['favorites-aspect',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)];
 
 function getFavoritesOptions() {
   return {
-    title: document.getElementById('favorites-title').value,
-    byline: document.getElementById('favorites-byline').value,
     aspect: document.getElementById('favorites-aspect').value,
     items: slots.map((slot,i) => ({ ...slot,
       prompt: document.getElementById(`favorite-prompt-${i}`).value,
@@ -1784,7 +1780,7 @@ const PRESET_CONTROL_IDS = [
   'top100-estimate-label','top30-photo-rounded','top30-style','top30-count',
   'top30-header-color','top30-accent-color','top30-estimate-color',
   'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim',
-  'favorites-title','favorites-byline','favorites-aspect',
+  'favorites-aspect',
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)
 ];

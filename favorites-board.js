@@ -19,19 +19,19 @@
 
   function layout(aspect) {
     const { width, height } = dimensions(aspect);
-    const margin = 64, gap = 24, top = 218, padding = 22;
+    const margin = 32, gap = 22, top = margin;
     const cardWidth = (width - margin * 2 - gap * 2) / 3;
     const cardHeight = (height - top - margin - gap * 2) / 3;
-    const photoWidth = cardWidth - padding * 2;
-    const photoHeight = cardHeight - 218;
+    const photoWidth = cardWidth;
+    const photoHeight = cardHeight - 146;
     const cards = Array.from({ length: 9 }, (_, index) => {
       const x = margin + (index % 3) * (cardWidth + gap);
       const y = top + Math.floor(index / 3) * (cardHeight + gap);
       return {
         x, y, width: cardWidth, height: cardHeight,
-        prompt: { x: x + padding, y: y + 22, width: photoWidth, height: 88 },
-        photo: { x: x + padding, y: y + 122, width: photoWidth, height: photoHeight },
-        caption: { x: x + padding, y: y + 136 + photoHeight, width: photoWidth, height: 74 }
+        prompt: { x, y, width: photoWidth, height: 64 },
+        photo: { x, y: y + 72, width: photoWidth, height: photoHeight },
+        caption: { x, y: y + 84 + photoHeight, width: photoWidth, height: 60 }
       };
     });
     return { width, height, cards, photoWidth, photoHeight };
@@ -65,7 +65,7 @@
     let size = options.size || 32;
     let lines, lineHeight;
     do {
-      ctx.font = `${weight} ${size}px ${family}`;
+      ctx.font = `${options.style || 'normal'} ${weight} ${size}px ${family}`;
       lines = wrap(ctx, text, box.width);
       lineHeight = size * 1.2;
       if (lines.length * lineHeight <= box.height) break;
@@ -74,7 +74,8 @@
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    lines.forEach((line, index) => ctx.fillText(line, box.x + box.width / 2, box.y + index * lineHeight));
+    const offset = options.valign === 'middle' ? Math.max(0, (box.height - lines.length * lineHeight) / 2) : 0;
+    lines.forEach((line, index) => ctx.fillText(line, box.x + box.width / 2, box.y + offset + index * lineHeight));
   }
 
   function drawImage(ctx, slot, box) {
@@ -93,14 +94,11 @@
     ctx.save();
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, grid.width, grid.height);
-    textBlock(ctx, options.title ?? 'My tornado favorites', { x: 64, y: 83, width: 1672, height: 90 }, {
-      size: 52
-    });
-    if (options.byline) textBlock(ctx, options.byline, { x: 66, y: 157, width: 1668, height: 30 }, { size: 23 });
-
     grid.cards.forEach((card, index) => {
       const item = options.items?.[index] || {};
-      textBlock(ctx, item.prompt ?? DEFAULT_PROMPTS[index], card.prompt, { size: 32 });
+      textBlock(ctx, String(item.prompt ?? DEFAULT_PROMPTS[index]).toUpperCase(), card.prompt, {
+        size: 34, weight: '700', family: '"Favorites Label", "Barlow Condensed", "Arial Narrow", sans-serif', valign: 'middle'
+      });
 
       if (!options.template && item.img) {
         ctx.save();
@@ -111,15 +109,20 @@
         ctx.restore();
       }
       if (!options.template && item.caption) {
-        textBlock(ctx, item.caption, card.caption, { size: 28 });
+        textBlock(ctx, item.caption, card.caption, { size: 28, family: 'Georgia, "Times New Roman", serif', style: 'italic' });
       }
     });
     ctx.restore();
     return grid;
   }
 
+  let fontPromise;
   function loadFont() {
-    return Promise.resolve();
+    if (fontPromise) return fontPromise;
+    if (typeof FontFace === 'undefined') return Promise.resolve();
+    const font = new FontFace('Favorites Label', 'url("assets/fonts/BarlowCondensed-Bold.ttf")', { weight: '700' });
+    fontPromise = font.load().then(loaded => { document.fonts.add(loaded); }).catch(() => {});
+    return fontPromise;
   }
 
   const api = { DEFAULT_PROMPTS, dimensions, layout, render, loadFont };
