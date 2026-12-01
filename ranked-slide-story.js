@@ -243,17 +243,18 @@ function legendGold(ctx,top,bottom,onLight=false) {
 
 export function normalizeLegendBackground(value={}) {
   const number=(input,fallback,min,max)=>Number.isFinite(Number(input))?Math.max(min,Math.min(max,Number(input))):fallback;
-  return {mode:['ink','solid','photo'].includes(value?.mode)?value.mode:'ink',color:hexColor(value?.color,'#080b11'),blur:number(value?.blur,38,12,80),dim:number(value?.dim,38,15,75)};
+  return {mode:['ink','solid','photo'].includes(value?.mode)?value.mode:'ink',color:hexColor(value?.color,'#080b11'),blur:number(value?.blur,28,12,80),dim:number(value?.dim,38,15,75)};
 }
 
 export function legendHeaderLayout(ctx,details,unit,rankTop,rankBottom) {
   const x=316*unit,width=780*unit,family='Georgia, "Times New Roman", serif';
   const date=String(details.date || ''),rating=String(details.rating || '').toUpperCase();
-  ctx.textBaseline='alphabetic';ctx.font=`700 ${32*unit}px ${SCORE_FONT}`;
-  const ratingMetrics=ctx.measureText(rating),ratingGap=rating?18*unit:0;
-  const nameWidth=width-(rating?ratingMetrics.width+ratingGap:0);
-  let title;
+  ctx.textBaseline='alphabetic';
+  let title,nameWidth,ratingMetrics,ratingGap;
   for(let size=56*unit;size>=22*unit;size-=unit){
+    ctx.font=`700 ${size}px ${family}`;
+    ratingMetrics=ctx.measureText(rating);ratingGap=rating?ctx.measureText(' ').width:0;
+    nameWidth=width-(rating?ratingMetrics.width+ratingGap:0);
     title=fitExplanation(ctx,String(details.title || 'Unnamed tornado'),{width:nameWidth,height:92*unit},{fontFamily:family,maxSize:size,minSize:size,weight:700,lineSpacing:1.12});
     if(!title.overflow&&title.lines.length<=2)break;
   }
@@ -261,8 +262,8 @@ export function legendHeaderLayout(ctx,details,unit,rankTop,rankBottom) {
   ctx.textBaseline='alphabetic';ctx.font=`700 ${title.size}px ${family}`;
   const metrics=title.lines.map(line=>ctx.measureText(line));
   const last=title.lines.length-1,lastOffset=title.offsets[last];
-  const top=Math.min(...metrics.map((m,i)=>title.offsets[i]-(m.actualBoundingBoxAscent ?? title.size*.8)),rating?lastOffset-(ratingMetrics.actualBoundingBoxAscent ?? 32*unit*.8):Infinity);
-  const bottom=Math.max(...metrics.map((m,i)=>title.offsets[i]+(m.actualBoundingBoxDescent ?? title.size*.2)),rating?lastOffset+(ratingMetrics.actualBoundingBoxDescent ?? 32*unit*.2):-Infinity);
+  const top=Math.min(...metrics.map((m,i)=>title.offsets[i]-(m.actualBoundingBoxAscent ?? title.size*.8)),rating?lastOffset-(ratingMetrics.actualBoundingBoxAscent ?? title.size*.8):Infinity);
+  const bottom=Math.max(...metrics.map((m,i)=>title.offsets[i]+(m.actualBoundingBoxDescent ?? title.size*.2)),rating?lastOffset+(ratingMetrics.actualBoundingBoxDescent ?? title.size*.2):-Infinity);
   ctx.font=`italic ${24*unit}px ${family}`;const dateMetrics=ctx.measureText(date);
   const metaAscent=date?(dateMetrics.actualBoundingBoxAscent ?? 24*unit*.8):0;
   const metaDescent=date?(dateMetrics.actualBoundingBoxDescent ?? 24*unit*.2):0;
@@ -285,7 +286,7 @@ export function drawLegendSlide(canvas,details,drawImage) {
   const size=canvas.width,unit=size/1160,ctx=canvas.getContext('2d'),layout=legendLayout(size);
   const accent=hexColor(details.ratingColor,'#a188fc'),background=normalizeLegendBackground(details.background);
   const onLight=!(background.mode==='photo'&&details.images?.[0]?.img)&&contrastingInk(background.color)!=='#f0ebd9'&&contrastingInk(background.color)!=='#ffffff';
-  const ivory=onLight?contrastingInk(background.color):'#f2ecd9';
+  const ivory=onLight?contrastingInk(background.color):'#fff6e2';
   ctx.save();ctx.clearRect(0,0,size,size);ctx.filter='none';ctx.fillStyle=background.color;ctx.fillRect(0,0,size,size);
   if(background.mode==='photo'&&details.images?.[0]?.img){
     const pad=Math.max(150*unit,background.blur*unit*4);
@@ -295,6 +296,9 @@ export function drawLegendSlide(canvas,details,drawImage) {
     const shade=ctx.createLinearGradient(0,0,0,size);
     shade.addColorStop(0,'rgba(5,8,13,.44)');shade.addColorStop(.3,'rgba(5,8,13,0)');shade.addColorStop(.78,'rgba(5,8,13,0)');shade.addColorStop(1,'rgba(5,8,13,.36)');
     ctx.fillStyle=shade;ctx.fillRect(0,0,size,size);
+    const titleShade=ctx.createLinearGradient(0,0,0,250*unit);
+    titleShade.addColorStop(0,'rgba(3,5,9,.34)');titleShade.addColorStop(.7,'rgba(3,5,9,.34)');titleShade.addColorStop(1,'rgba(3,5,9,0)');
+    ctx.fillStyle=titleShade;ctx.fillRect(0,0,size,250*unit);
   }else if(background.mode==='ink'){
     const glow=ctx.createRadialGradient(size*.7,size*.45,0,size*.7,size*.45,size*.8);
     glow.addColorStop(0,accent+'22');glow.addColorStop(1,accent+'00');ctx.fillStyle=glow;ctx.fillRect(0,0,size,size);
@@ -315,14 +319,17 @@ export function drawLegendSlide(canvas,details,drawImage) {
   ctx.fillStyle='#bd9956';ctx.fillRect(286*unit,rankTop,unit,rankBottom-rankTop);
 
   const header=legendHeaderLayout(ctx,details,unit,rankTop,rankBottom);
+  ctx.save();
+  if(!onLight){ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=4*unit;ctx.shadowOffsetY=2*unit;}
   ctx.font=`700 ${header.title.size}px ${header.family}`;ctx.fillStyle=ivory;
   header.title.lines.forEach((line,index)=>ctx.fillText(line,header.x,header.nameBaseline+header.title.offsets[index],header.nameWidth));
-  ctx.font=`italic ${24*unit}px ${header.family}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#cec5b6';
-  ctx.fillText(header.date,header.x,header.metaBaseline,header.dateMaxWidth);
   if(header.rating){
-    ctx.font=`700 ${32*unit}px ${SCORE_FONT}`;ctx.fillStyle=accent;
+    ctx.fillStyle=accent;
     ctx.fillText(header.rating,header.ratingX,header.ratingBaseline);
   }
+  ctx.restore();
+  ctx.font=`italic ${24*unit}px ${header.family}`;ctx.fillStyle=onLight?mixColor(background.color,ivory,.8):'#cec5b6';
+  ctx.fillText(header.date,header.x,header.metaBaseline,header.dateMaxWidth);
 
   legendFrame(ctx,layout.frame,unit);
   const photo=layout.photo;
