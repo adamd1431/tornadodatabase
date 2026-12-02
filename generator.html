@@ -9,6 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Bebas+Neue&family=Caveat:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Handlee&family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&family=Kalam:wght@400;700&family=Merienda:wght@400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Nothing+You+Could+Do&family=Oswald:wght@400;500;600;700&family=Playpen+Sans:wght@400;500;600;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Thumbnail Script";src:url(".codex-fonts/NothingYouCouldDo.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Thumbnail Caveat";src:url(".codex-fonts/Caveat.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Thumbnail Sans";src:url("assets/fonts/BarlowCondensed-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
 @font-face{
   font-family:"Sign Project Oblique JNL";
   src:local("Sign Project Oblique JNL"),local("Sign Project JNL Oblique"),local("Sign Project JNL"),local("SignProjectObliqueJNL");
@@ -346,6 +349,21 @@ body.top100-generator-mode #top100-status.top100-only{display:block!important}
 }
 </style>
 <style>
+.thumbnail-only{display:none!important}
+body.thumbnail-generator-mode .thumbnail-only{display:block!important}
+body.thumbnail-generator-mode .favorites-hide{display:none!important}
+body.thumbnail-generator-mode .col-left{display:grid;grid-template-columns:minmax(0,1fr)}
+body.thumbnail-generator-mode #thumbnail-controls{order:-2}
+body.thumbnail-generator-mode #layout-card{order:-1}
+body.thumbnail-generator-mode .photo-slot{aspect-ratio:var(--thumbnail-slot-ratio,1)}
+body.thumbnail-generator-mode #slot-wrap-0{grid-column:1/-1}
+#thumbnail-controls label{display:block;font-size:14px;color:#b9cbd7;margin-bottom:7px}
+#thumbnail-controls input,#thumbnail-controls select{font-size:16px;min-height:42px}
+#thumbnail-controls input[type=color]{width:100%;padding:4px}
+#thumbnail-controls input[type=checkbox]{min-height:20px;width:20px}
+#thumbnail-controls .thumbnail-texture-label{display:flex;align-items:center;gap:10px}
+@media(max-width:900px){body.thumbnail-generator-mode .col-right{grid-row:2}body.thumbnail-generator-mode .col-left{grid-row:3}}
+@media(max-width:600px){.generator-tools{flex-wrap:wrap;justify-content:flex-end;max-width:64%;row-gap:4px}nav{height:auto;min-height:58px;padding-top:10px;padding-bottom:10px}}
 .favorites-only{display:none!important}
 body.favorites-generator-mode .favorites-only{display:block!important}
 body.favorites-generator-mode #favorites-export{display:flex!important;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -377,7 +395,7 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
 
 <nav>
   <a class="brand" href="index.html"><span>Tornado</span> Database</a>
-  <div class="generator-tools"><div class="nav-badge">Slide Generator</div><a class="cyclone-generator-link" href="generator.html?mode=favorites">Nine favorites</a><a class="cyclone-generator-link" href="tropical-cyclone-generator.html">Tropical cyclone generator ↗</a></div>
+  <div class="generator-tools"><div class="nav-badge">Slide Generator</div><a class="cyclone-generator-link" href="generator.html?mode=thumbnail">Thumbnail maker</a><a class="cyclone-generator-link" href="generator.html?mode=favorites">Nine favorites</a><a class="cyclone-generator-link" href="tropical-cyclone-generator.html">Tropical cyclone generator ↗</a></div>
 </nav>
 
 <div class="page">
@@ -395,6 +413,33 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
       <p class="preset-note" style="margin-bottom:10px">Square canvas · 1800 × 1800</p>
       <div class="control-group"><label for="favorites-slide">Preview slide</label><select id="favorites-slide" onchange="onFavoritesInput()"><option value="prompts">Slide 1 · Text prompts</option><option value="photos">Slide 2 · Photos + captions</option></select></div>
       <p class="preset-note">Slide 1 is the text-only prompt grid. Slide 2 shows your nine photos with one caption line each. Edit the categories and captions below, then download both slides together. Text saves on this device.</p>
+    </div>
+
+    <div class="card thumbnail-only" id="thumbnail-controls">
+      <div class="card-title">Title thumbnail</div>
+      <p class="preset-note" style="margin-bottom:16px">One main photo, two supporting photos · 1800 × 1800</p>
+      <div class="row2">
+        <div class="control-group"><label for="thumb-intro">First line</label><input type="text" id="thumb-intro" maxlength="180" value="Ranking All" oninput="onThumbnailInput()"></div>
+        <div class="control-group"><label for="thumb-highlight">Highlighted text</label><input type="text" id="thumb-highlight" maxlength="80" value="10" oninput="onThumbnailInput()"></div>
+      </div>
+      <div class="control-group"><label for="thumb-title">Main title</label><input type="text" id="thumb-title" maxlength="240" value="EF5 tornadoes" oninput="onThumbnailInput()"></div>
+      <div class="control-group"><label for="thumb-subtitle">Subtitle</label><input type="text" id="thumb-subtitle" maxlength="240" value="by their peak intensity" oninput="onThumbnailInput()"></div>
+      <div class="control-group"><label for="thumb-caption">Bottom caption</label><input type="text" id="thumb-caption" maxlength="240" value="Pictured: 1990 Stratton - Trenton - McCook, NE F4" oninput="onThumbnailInput()"></div>
+      <div class="row2">
+        <div class="control-group"><label for="thumb-font">Title font</label><select id="thumb-font" onchange="onThumbnailInput()"><option value="script">Handwritten script</option><option value="caveat">Caveat</option><option value="serif">Classic serif</option><option value="sans">Condensed bold</option></select></div>
+        <div class="control-group"><label for="thumb-size">Title size (%)</label><input id="thumb-size" type="number" min="50" max="140" value="100" oninput="onThumbnailInput()"></div>
+      </div>
+      <div class="row3">
+        <div class="control-group"><label for="thumb-accent">Accent color</label><input id="thumb-accent" type="color" value="#a400ef" oninput="onThumbnailInput()"></div>
+        <div class="control-group"><label for="thumb-color">Text / border</label><input id="thumb-color" type="color" value="#ffffff" oninput="onThumbnailInput()"></div>
+        <div class="control-group"><label for="thumb-background">Background</label><input id="thumb-background" type="color" value="#030304" oninput="onThumbnailInput()"></div>
+      </div>
+      <div class="row2">
+        <div class="control-group"><label for="thumb-radius">Photo corners (px)</label><input id="thumb-radius" type="number" min="0" max="72" value="38" oninput="onThumbnailInput()"></div>
+        <div class="control-group"><label for="thumb-border">Photo border (px)</label><input id="thumb-border" type="number" min="0" max="10" step="0.5" value="3" oninput="onThumbnailInput()"></div>
+      </div>
+      <label class="thumbnail-texture-label"><input id="thumb-texture" type="checkbox" checked onchange="onThumbnailInput()">Subtle background texture</label>
+      <p class="preset-note">Drag and zoom each photo below to set its crop. Text and styling save on this device.</p>
     </div>
 
     <!-- PHOTO SLOTS -->
@@ -417,6 +462,7 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
             <option value="guide">Guided Single Image</option>
             <option value="compare">2-Person 1200x900</option>
             <option value="favorites">Nine favorites</option>
+            <option value="thumbnail">Title thumbnail</option>
           </select>
         </div>
         <div class="control-group favorites-hide" style="margin-bottom:0">
@@ -1008,6 +1054,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 </script>
 
 <script src="favorites-board.js?v=sentence-prompts-7"></script>
+<script src="title-thumbnail.js?v=thumbnail-1"></script>
 <script src="ranked-slide-neon.js?v=neon-reference-2"></script>
 <script>
 // â•â• CONSTANTS â•â•
@@ -1094,6 +1141,13 @@ async function canUseTop100Generator() {
 
 async function initGeneratorMode() {
   document.body.classList.toggle('top100-generator-mode', false);
+  if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'thumbnail') {
+    document.getElementById('layout-mode').value='thumbnail';
+    document.title='Thumbnail Maker - Tornado Database';
+    document.querySelector('h1').innerHTML='Thumbnail <em>Maker</em>';
+    document.querySelector('.sub').textContent='Create a cover with a script title, three photos, and a caption. Use your own photos or choose from the database.';
+    onLayoutInput();
+  }
   if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'favorites') {
     document.getElementById('layout-mode').value = 'favorites';
     document.title = 'Nine Favorites Generator - Tornado Database';
@@ -1149,6 +1203,8 @@ async function initGeneratorMode() {
 // Each slot: { img: HTMLImageElement|null, scale: number, ox: number, oy: number }
 const slots = Array.from({length:9}, () => ({ img:null, scale:1, ox:0, oy:0 }));
 let currentCellBox = { width: (SIZE - DEFAULT_GAP) / 2, height: (SIZE - DEFAULT_GAP) / 2 };
+let currentSlotBoxes=slots.map(()=>({...currentCellBox}));
+let currentLayoutMode='4';
 const DEFAULT_TEXT_PHOTO_GAP = 20;
 
 function readNumber(id, fallback, min, max) {
@@ -1191,7 +1247,7 @@ function clampFrameState(frame, box) {
 function constrainSlotImage(idx) {
   const slot = slots[idx];
   if (!slot?.img) return;
-  clampFrameState(slot, getImgBox());
+  clampFrameState(slot, getImgBox(idx));
 }
 
 function getGap() {
@@ -1216,7 +1272,34 @@ function syncGuideLineInputs() {
 
 function getLayoutMode() {
   const value = document.getElementById('layout-mode')?.value;
-  return value === '1' || value === 'compare' || value === 'guide' || value === 'favorites' ? value : '4';
+  return ['1','compare','guide','favorites','thumbnail'].includes(value) ? value : '4';
+}
+
+const THUMBNAIL_CONTROL_IDS=['intro','highlight','title','subtitle','caption','accent','color','background','font','size','radius','border','texture'].map(key=>'thumb-'+key);
+
+function getThumbnailOptions(){
+  const options={items:slots.slice(0,3)};
+  for(const id of THUMBNAIL_CONTROL_IDS){const el=document.getElementById(id);options[id.slice(6)]=el.type==='checkbox'?el.checked:el.value;}
+  options.drawPhoto=(ctx,slot,box)=>{
+    clampFrameState(slot,box);
+    const w=slot.img.naturalWidth*slot.scale,h=slot.img.naturalHeight*slot.scale;
+    ctx.drawImage(slot.img,box.x+(box.width-w)/2+slot.ox,box.y+(box.height-h)/2+slot.oy,w,h);
+  };
+  return options;
+}
+
+function saveThumbnailDraft(){
+  try{localStorage.setItem('utwx:thumbnailMaker:v1',JSON.stringify(Object.fromEntries(THUMBNAIL_CONTROL_IDS.map(id=>{const el=document.getElementById(id);return [id,el.type==='checkbox'?el.checked:el.value];}))));}catch{}
+}
+
+function loadThumbnailDraft(){
+  try{const values=JSON.parse(localStorage.getItem('utwx:thumbnailMaker:v1')||'{}');for(const id of THUMBNAIL_CONTROL_IDS){const el=document.getElementById(id),value=values[id];if(el.type==='checkbox'){if(typeof value==='boolean')el.checked=value;}else if(typeof value==='string')el.value=value;}}catch{}
+}
+
+function onThumbnailInput(){
+  saveThumbnailDraft();
+  TitleThumbnail.loadFont(document.getElementById('thumb-font').value).then(schedRender).catch(()=>{});
+  slots.slice(0,3).forEach((_,idx)=>drawSlotPreview(idx));drawCropCanvas();schedRender();
 }
 
 const FAVORITES_CONTROL_IDS = [
@@ -1306,6 +1389,7 @@ function getTextPhotoGap(placement = getTextPlacementMode()) {
 }
 
 function getBaseCanvasDimensions(mode = getLayoutMode()) {
+  if (mode === 'thumbnail') return TitleThumbnail.dimensions();
   if (mode === 'favorites') return FavoritesBoard.dimensions();
   if (mode === 'compare') return { width: COMPARE_CANVAS_WIDTH, height: COMPARE_CANVAS_HEIGHT };
   if (mode === 'guide') return { width: SIZE, height: SIZE };
@@ -1336,6 +1420,7 @@ function getCanvasDimensions(mode = getLayoutMode(), placement = getTextPlacemen
 
 function getRequiredSlotCount() {
   const mode = getLayoutMode();
+  if (mode === 'thumbnail') return 3;
   if (mode === 'favorites') return 9;
   if (mode === '1' || mode === 'guide') return 1;
   if (mode === 'compare') return 2;
@@ -1459,6 +1544,10 @@ function getGridLayout(mode = getLayoutMode(), placement = getTextPlacementMode(
   const canvasW = canvas.width;
   const canvasH = canvas.height;
 
+  if (mode === 'thumbnail') {
+    const grid=TitleThumbnail.layout(),photo=grid.photos[0];
+    return {imgSize:Math.min(photo.width,photo.height),imgWidth:photo.width,imgHeight:photo.height,positions:grid.photos.map(box=>[box.x,box.y]),bandHeight:0,canvasWidth:canvasW,canvasHeight:canvasH};
+  }
   if (mode === 'favorites') {
     const grid = FavoritesBoard.layout();
     return { imgSize: Math.min(grid.photoWidth, grid.photoHeight), imgWidth: grid.photoWidth, imgHeight: grid.photoHeight,
@@ -1583,7 +1672,11 @@ function getImgSize() {
   return getGridImgSize();
 }
 
-function getImgBox() {
+function getImgBox(idx=0) {
+  if(getLayoutMode()==='thumbnail'){
+    const box=TitleThumbnail.layout().photos[Math.max(0,Math.min(2,idx))];
+    return {width:box.width,height:box.height};
+  }
   return getGridCellBox();
 }
 
@@ -1638,6 +1731,7 @@ function getGridCornerRadius(mode = getLayoutMode(), placement = getTextPlacemen
 }
 
 function getCornerRadius() {
+  if(getLayoutMode()==='thumbnail')return readNumber('thumb-radius',38,0,72);
   if (getLayoutMode() === 'favorites') return FavoritesBoard.PHOTO_RADIUS;
   return getGridCornerRadius();
 }
@@ -1700,7 +1794,7 @@ function getCropBox() {
     return { width: box.width, height: box.height };
   }
   if (isTop30SecondPhotoCropTarget()) return getTop30SecondPhotoContentBox();
-  return cropFrameKind === 'top100' ? getGridCellBox('4', 'overlay') : getImgBox();
+  return cropFrameKind === 'top100' ? getGridCellBox('4', 'overlay') : getImgBox(modalTargetIdx);
 }
 
 function getCropCornerRadius() {
@@ -1808,6 +1902,7 @@ const PRESET_CONTROL_IDS = [
   'top30-header-color','top30-accent-color','top30-estimate-color',
   'legend-background-mode','legend-background-color','legend-background-blur','legend-background-dim',
   'favorites-slide',
+  ...THUMBNAIL_CONTROL_IDS,
   ...Array.from({length:9}, (_,i) => `favorite-prompt-${i}`),
   ...Array.from({length:9}, (_,i) => `favorite-caption-${i}`)
 ];
@@ -2150,7 +2245,7 @@ function refreshSlotElement(idx) {
     if (zr) zr.style.display = 'none';
     return;
   }
-  const box = getImgBox();
+  const box = getImgBox(idx);
   const fitScale = getFrameFitScale(slot, box);
   clampFrameState(slot, box);
   el.classList.remove('empty');
@@ -2218,7 +2313,7 @@ async function applyGeneratorHistoryState(state) {
     document.body.classList.toggle('top30-story-style',getTop30SelectedStyle()==='photoExplanation');
     saveTop30ThemeColors();
     saveLegendBackgroundSettings();syncLegendBackgroundControls();
-    saveFavoritesDraft();
+    saveFavoritesDraft();saveThumbnailDraft();
 
     const restoredSlots = await Promise.all((state.slots || []).map(async slot => {
       const img = await loadHistoryImage(slot?.src || '');
@@ -2245,6 +2340,7 @@ async function applyGeneratorHistoryState(state) {
     updateSlotVisibility();
     updateLayoutReadout();
     refreshZoomControls();
+    currentCellBox=getImgBox();currentSlotBoxes=slots.map((_,idx)=>getImgBox(idx));currentLayoutMode=getLayoutMode();
     updateStatus();
     renderMain();
     if (IS_RANKED_LIST_GENERATOR && top100RankMap) {
@@ -2415,6 +2511,7 @@ function updateMainCanvasDisplay(width, height) {
 function updateOneRatioUI() {
   const mode = getLayoutMode();
   document.body.classList.toggle('favorites-generator-mode', mode === 'favorites');
+  document.body.classList.toggle('thumbnail-generator-mode',mode==='thumbnail');
   const oneMode = mode === '1';
   if (mode === 'guide') syncGuideLineInputs();
   const group = document.getElementById('one-ratio-controls');
@@ -2464,7 +2561,7 @@ function updateLayoutReadout() {
   const labelW = Number.isInteger(box.width) ? box.width : box.width.toFixed(1);
   const labelH = Number.isInteger(box.height) ? box.height : box.height.toFixed(1);
   const placement = getTextPlacementMode() === 'aboveBelow' ? ' with text bands' : '';
-  const frameLabel = mode === 'favorites' ? 'Nine photos' : mode === 'guide' ? 'Guided image' : mode === '1' ? 'Frame' : mode === 'compare' ? 'Two-person photos' : 'Squares';
+  const frameLabel = mode === 'thumbnail' ? 'Three-photo thumbnail' : mode === 'favorites' ? 'Nine photos' : mode === 'guide' ? 'Guided image' : mode === '1' ? 'Frame' : mode === 'compare' ? 'Two-person photos' : 'Squares';
   el.textContent = `${frameLabel}: ${labelW} x ${labelH}${mode === 'compare' ? '' : placement} - Export: ${canvas.width} x ${canvas.height}`;
   updateMainCanvasDisplay(canvas.width, canvas.height);
 }
@@ -2530,7 +2627,7 @@ function updateSlotVisibility() {
 
   const title = document.getElementById('photos-card-title');
   if (title) {
-    title.textContent = mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
+    title.textContent = mode === 'thumbnail' ? 'Photos · 3 required' : mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
       ? 'Photo - guided image required'
       : mode === 'compare'
       ? 'Photos - left and right required'
@@ -2543,7 +2640,8 @@ function updateSlotVisibility() {
     const wrap = document.getElementById(`slot-wrap-${idx}`);
     if (wrap) wrap.style.display = idx < required ? '' : 'none';
     const label = document.getElementById(`slot-label-${idx}`);
-    if (label) label.textContent = mode === 'favorites' ? `Row ${Math.floor(idx / 3) + 1} · ${['Left','Center','Right'][idx % 3]}` : mode === 'compare'
+    if(mode==='thumbnail')document.getElementById(`ps${idx}`)?.style.setProperty('--thumbnail-slot-ratio',`${getImgBox(idx).width} / ${getImgBox(idx).height}`);
+    if (label) label.textContent = mode === 'thumbnail' ? ['Main photo','Top-right photo','Bottom-right photo'][idx] : mode === 'favorites' ? `Row ${Math.floor(idx / 3) + 1} · ${['Left','Center','Right'][idx % 3]}` : mode === 'compare'
       ? (idx === 0 ? 'Left Photo' : 'Right Photo')
       : mode === 'guide'
         ? 'Guided Image'
@@ -2554,9 +2652,9 @@ function updateSlotVisibility() {
 }
 
 function refreshZoomControls() {
-  const box = getImgBox();
   slots.forEach((s, idx) => {
     if (!s.img) return;
+    const box=getImgBox(idx);
     const fitScale = getFrameFitScale(s, box);
     constrainSlotImage(idx);
     const zs = document.getElementById(`zoom-${idx}`);
@@ -2581,7 +2679,14 @@ function onLayoutInput() {
     }
   }
   const nextBox = getImgBox();
-  if (
+  if(getLayoutMode()==='thumbnail'||currentLayoutMode==='thumbnail'){
+    slots.forEach((slot,idx)=>{
+      if(!slot.img)return;const previous=currentSlotBoxes[idx]||currentCellBox,next=getImgBox(idx);
+      slot.scale*=getFrameFitScale(slot,next)/getFrameFitScale(slot,previous);
+      slot.ox*=next.width/previous.width;slot.oy*=next.height/previous.height;clampFrameState(slot,next);
+    });
+    currentCellBox=nextBox;refreshZoomControls();
+  } else if (
     currentCellBox &&
     (Math.abs(nextBox.width - currentCellBox.width) > 0.001 ||
       Math.abs(nextBox.height - currentCellBox.height) > 0.001)
@@ -2605,6 +2710,8 @@ function onLayoutInput() {
     refreshZoomControls();
   }
 
+  currentSlotBoxes=slots.map((_,idx)=>getImgBox(idx));currentLayoutMode=getLayoutMode();
+  if(currentLayoutMode==='thumbnail')TitleThumbnail.loadFont(document.getElementById('thumb-font').value).then(schedRender).catch(()=>{});
   updateSlotVisibility();
   updateLayoutReadout();
   slots.forEach((s, idx) => { if (s.img) drawSlotPreview(idx); });
@@ -2680,7 +2787,7 @@ function initDrag(idx) {
       if (!dragging) return;
       const dx = e.clientX-sx, dy = e.clientY-sy;
       const rect = el.getBoundingClientRect();
-      const box = getImgBox();
+      const box = getImgBox(idx);
       slots[idx].ox = sox + dx * (box.width / rect.width);
       slots[idx].oy = soy + dy * (box.height / rect.height);
       constrainSlotImage(idx);
@@ -2704,7 +2811,7 @@ function initDrag(idx) {
     window.addEventListener('touchmove', e=>{
       if (!dragging) return;
       const t=e.touches[0]; const dx=t.clientX-sx, dy=t.clientY-sy;
-      const rect=el.getBoundingClientRect(); const box=getImgBox();
+      const rect=el.getBoundingClientRect(); const box=getImgBox(idx);
       slots[idx].ox=sox+dx*(box.width/rect.width); slots[idx].oy=soy+dy*(box.height/rect.height);
       constrainSlotImage(idx);
       drawSlotPreview(idx); schedRender();
@@ -2734,7 +2841,7 @@ function drawSlotPreview(idx) {
 function paintSlotPreview(idx) {
   const el = document.getElementById(`ps${idx}`);
   if (!el) return;
-  const box = getImgBox();
+  const box = getImgBox(idx);
   const cornerRadius = getCornerRadius();
   let canvas = el.querySelector('canvas');
   if (!canvas) {
@@ -2781,7 +2888,7 @@ function setSlotImage(idx, img, opts) {
   slots[idx].img = img;
   // auto-fit: scale so image covers the cell â€” also doubles as the
   // slider's baseline even when opts is provided
-  const box = getImgBox();
+  const box = getImgBox(idx);
   const fitScale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
   if (opts) {
     slots[idx].scale = opts.scale;
@@ -3727,6 +3834,8 @@ function renderMain(options = {}) {
   updateMainCanvasDisplay(canvasDims.width, canvasDims.height);
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0,0,canvasDims.width,canvasDims.height);
+
+  if(getLayoutMode()==='thumbnail'){TitleThumbnail.render(ctx,getThumbnailOptions());return;}
 
   if (getLayoutMode() === 'favorites') {
     FavoritesBoard.render(ctx, getFavoritesOptions());
@@ -7753,10 +7862,11 @@ async function downloadImg() {
   if (button.disabled) return;
   button.disabled = true;
   try {
+    if(getLayoutMode()==='thumbnail')await TitleThumbnail.loadFont(document.getElementById('thumb-font').value);
     if (getLayoutMode() === 'favorites') await FavoritesBoard.loadFont();
     renderMain({ showGuides: false });
     const canvas = document.getElementById('main-canvas');
-    const filename = getLayoutMode() === 'favorites'
+    const filename = getLayoutMode() === 'thumbnail' ? 'title-thumbnail.png' : getLayoutMode() === 'favorites'
       ? (getFavoritesOptions().template ? 'nine-favorites-slide-1-prompts.png' : 'nine-favorites-slide-2-photos.png')
       : `slide-${canvas.width}x${canvas.height}.png`;
     const blobPromise = canvasToPngBlob(canvas);
@@ -7780,7 +7890,7 @@ async function downloadImg() {
 Object.assign(window,{
   openModal,closeModal,closeModalIfBg,modalBack,filterDB,
   openTornadoGallery,selectCategory,pickImageForCrop,onCropZoom,confirmCrop,
-  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,downloadFavoritesTemplate,downloadFavoritesSlides,
+  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,onThumbnailInput,downloadFavoritesTemplate,downloadFavoritesSlides,
   schedRender,onLayoutInput,onTextPlacementInput,onTextLayoutInput,onFontFaceChange,applyOneRatioPreset,toggleHighlightUI,toggleShadowUI,toggleCircleGradientUI,toggleBlackOpacityUI,toggleStrokeUI,
   applySelectedPreset,saveCurrentPreset,deleteSelectedPreset,
   syncColorFromHex,syncHighlightHex,syncShadowHex,syncStrokeHex,downloadImg,generateTop100Set,generateTop30Set,generateTop30TestSlide,generateTop100TestSlide,syncTop30ButtonLabel,onTop30CountKeydown,
@@ -7793,6 +7903,7 @@ Object.assign(window,{
 // â•â• INIT â•â•
 buildSlots();
 loadFavoritesDraft();
+loadThumbnailDraft();
 FavoritesBoard.loadFont().then(schedRender);
 renderPresetSelect();
 loadTop30ThemeColors();
