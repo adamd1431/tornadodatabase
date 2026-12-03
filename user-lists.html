@@ -142,6 +142,7 @@ import { cachedPublicMediaUrl } from './media-delivery.js';
 import { supabase } from './supabase.js';
 import { loadCyclones, cycloneUrl, cycloneWindKnots, cycloneWindLabel, cycloneIntensityLabel } from './cyclones.js';
 import { rankedListType, rankedListLabel, rankedListSearchText, loadRankedListCatalog, resolveRankedListOwners, rankedListUsesOwnerEstimates, rankedListRecord, rankedListEstimate, rankListEntries } from './ranked-list-types.js';
+import { copyRankedList } from './ranked-list-copy.js';
 
 const LIST_TABLE = "user_top100_lists";
 const LOCAL_LIST_KEY = "utwx:userTop100Lists:v1";
@@ -646,6 +647,7 @@ function renderActiveList() {
       </div>
       <div class="viewer-actions">
         <button class="btn btn-accent" id="openGeneratorBtn" type="button">Open Generator</button>
+        <button class="btn" id="copyListBtn" type="button" ${count ? '' : 'disabled'}>Copy List</button>
         <button class="btn" id="copyLinkBtn" type="button">Copy link</button>
         ${ownerCanEdit ? `<button class="btn btn-danger" id="deleteListBtn" type="button">Delete</button>` : ""}
       </div>
@@ -666,6 +668,13 @@ function renderActiveList() {
     </div>
   `;
 
+  document.getElementById("copyListBtn")?.addEventListener("click", async () => {
+    const entries = listEntries().map(entry => {
+      const row = findTornado(entry.id);
+      return { name: row?.name || `Unavailable ${rankedListLabel(activeList, false)}`, estimate: rankedListEstimate(entry, row, activeList) };
+    });
+    if (await copyRankedList(entries)) showStatus("List copied.", "ok");
+  });
   document.getElementById("copyLinkBtn")?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);

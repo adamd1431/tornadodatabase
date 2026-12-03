@@ -3,6 +3,7 @@ import { cachedPublicMediaUrl } from './media-delivery.js';
 import { cycloneWindLabel, cycloneIntensityLabel, cycloneIntensityValue, cycloneUrl, cycloneWindKnots, cyclonePeakBadge, escapeCycloneHtml as esc, cycloneYear } from './cyclones.js';
 import { cycloneCropStyle } from './cyclone-cropper.js';
 import { loadOfficialCycloneRankings, officialCycloneError, ownerWindEstimate } from './official-cyclone-top100.js';
+import { copyRankedList } from './ranked-list-copy.js';
 
 const byId = id => document.getElementById(id);
 const grid = byId('grid');
@@ -37,6 +38,7 @@ function rowCard(row, rank) {
 }
 
 function render() {
+  byId('copyListBtn').disabled = rows.length === 0;
   byId('rankedCount').textContent = String(rows.length);
   const content = rows.map((row, i) => rowCard(row, i + 1)).join('')
     || '<div class="empty-state"><div class="empty-icon">🌀</div><p>No owner wind estimates yet. Approved tropical cyclones appear here automatically once an owner wind estimate is added.</p></div>';
@@ -63,6 +65,9 @@ async function load(quiet = false) {
 }
 
 byId('refreshRankings').addEventListener('click', () => load());
+byId('copyListBtn').addEventListener('click', async () => {
+  if (await copyRankedList(rows.map(row => ({ name: row.name, estimate: ownerWindEstimate(row) })))) notice('List copied.');
+});
 // Returning from an estimate edit refreshes the derived list, including browser
 // back/forward cache restores. No extra realtime subscription is needed.
 window.addEventListener('focus', () => load(true));

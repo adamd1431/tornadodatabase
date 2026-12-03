@@ -2,7 +2,7 @@
 .hero h1 { line-height: 1.12; }
 .hero-sub { max-width: 560px; }
 .topnav-actions a { text-decoration: none; }
-.ranking-toolbar { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.ranking-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-bottom: 14px; }
 .ranking-notice { padding: 13px 16px; margin-bottom: 16px; border: 1px solid var(--border-hover); border-radius: 10px; background: var(--surface); color: var(--muted); line-height: 1.6; font-size: 14px; overflow-wrap: anywhere; }
 .ranking-notice[data-error="true"] { color: #fca5a5; border-color: #f8717155; }
 .cyclone-card-link { display: flex; flex: 1; gap: 14px; align-items: center; min-width: 0; color: inherit; text-decoration: none; }
