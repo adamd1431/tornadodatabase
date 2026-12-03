@@ -1,3 +1,12 @@
+/* Temporary owner preview; links stay hidden until the account is verified. */
+html:not([data-owner-tools-access="allowed"]) :is(a[href="formula.html"],a[href="/formula.html"],a[href="formula"],a[href="/formula"],a[href="calculator.html"],a[href="/calculator.html"],a[href="calculator"],a[href="/calculator"]){display:none!important}
+html:not([data-owner-tools-access="allowed"]) body[data-owner-tool] > :not(#owner-tool-access):not(script):not(style){display:none!important}
+#owner-tool-access{max-width:620px;margin:64px auto;padding:28px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:#111b2e;color:#f0f4ff;font:16px/1.6 Inter,system-ui,sans-serif}
+#owner-tool-access h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin-bottom:12px}
+#owner-tool-access a{display:inline-block;margin-top:16px;color:#9bcaff}
+html[data-owner-tools-access="allowed"] #owner-tool-access{display:none!important}
+@media(max-width:660px){#owner-tool-access{margin:32px 16px;padding:22px}}
+
 .mobile-header,.mobile-only-nav,.mobile-menu-toggle{display:none}
 .mobile-menu:not([open]){display:none}
 .mobile-generator-jumps{display:none}

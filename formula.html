@@ -42,7 +42,8 @@ select,input{width:100%;background:var(--surface);border:1px solid var(--border2
 <link rel="stylesheet" href="site-polish.css">
 <link rel="stylesheet" href="mobile.css?v=phone-2">
 </head>
-<body data-site-page="formula">
+<body data-site-page="formula" data-owner-tool>
+<section id="owner-tool-access" role="status" aria-live="polite"><h1>Owner access only</h1><p id="owner-tool-access-message">This tool is temporarily available only to the owner account.</p><a href="index.html">Back to database / sign in</a></section>
 <nav class="topnav">
   <a class="brand" href="index.html"><img src="favicon.png" alt=""><span>Tornado</span> Database</a>
   <div class="nav-actions">
@@ -323,7 +324,13 @@ $('clearEvidence').addEventListener('click', () => {
   fields.forEach(id => { $(id).value = id.endsWith('Score') ? '5' : id === 'structBound' ? 'lb' : '0'; });
   calculateFormula();
 });
-calculateFormula();
+let ownerFormulaInitialized=false;
+function initializeOwnerFormula(){
+  if(ownerFormulaInitialized||document.documentElement.dataset.ownerToolsAccess!=='allowed')return;
+  ownerFormulaInitialized=true;calculateFormula();
+}
+window.addEventListener('utwx:owner-tools-access',initializeOwnerFormula);
+initializeOwnerFormula();
 </script>
 <script src="site-polish.js" defer></script>
 <script src="mobile.js?v=phone-2" defer></script>
