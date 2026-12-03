@@ -13,7 +13,7 @@ function functionSource(name,fn){const s=read(name),start=s.indexOf('function '+
  const next=s.indexOf('\nfunction ',open);const asyncNext=s.indexOf('\nasync function ',open);return s.slice(start,Math.min(...[next,asyncNext].filter(x=>x>=0)));}
 function element(){return {value:'',textContent:'',className:'',innerHTML:'',style:{},dataset:{},disabled:false,options:[],classList:{toggle(){}},addEventListener(){},querySelectorAll:()=>[],focus(){this.focused=true;},reportValidity(){this.reported=true;}};}
 function pageContext(extra={}){const elements=new Map();return {console,URL,URLSearchParams,crypto,location:{search:'',href:'https://site.test/user-lists.html',origin:'https://site.test',pathname:'/user-lists.html'},history:{replaceState(){}},localStorage:{getItem:()=>null,setItem(){}},window:{matchMedia:()=>({matches:true})},document:{addEventListener(){},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},querySelectorAll:()=>[]},setTimeout,clearTimeout,...extra};}
-function mockClient(tables,{errors={}}={}){const calls=[];return {calls,from(table){let filters=[],range=[0,999],payload,op='read',single=false;const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},order(){return q;},range(a,b){range=[a,b];return q;},insert(v){payload=v;op='insert';return q;},update(v){payload=v;op='update';return q;},single(){single=true;return q;},maybeSingle(){single=true;return q;},then(resolve,reject){return Promise.resolve().then(()=>{calls.push({table,filters,op,payload});if(errors[table])return {error:errors[table]};let rows=(tables[table]||[]).filter(r=>filters.every(([k,v])=>String(k==='tropical_cyclones.status'?r.parentStatus:r[k])===String(v)));if(op==='insert')rows=[{id:'new-list',...payload}];return {data:single?rows[0]||null:rows.slice(range[0],range[1]+1),error:null};}).then(resolve,reject);}};return q;}};}
+function mockClient(tables,{errors={},owners=[]}={}){const calls=[];return {calls,rpc:async (_name,{check_user_id})=>({data:owners.includes(check_user_id),error:null}),from(table){let filters=[],range=[0,999],payload,op='read',single=false;const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},order(){return q;},range(a,b){range=[a,b];return q;},insert(v){payload=v;op='insert';return q;},update(v){payload=v;op='update';return q;},single(){single=true;return q;},maybeSingle(){single=true;return q;},then(resolve,reject){return Promise.resolve().then(()=>{calls.push({table,filters,op,payload});if(errors[table])return {error:errors[table]};let rows=(tables[table]||[]).filter(r=>filters.every(([k,v])=>String(k==='tropical_cyclones.status'?r.parentStatus:r[k])===String(v)));if(op==='insert')rows=[{id:'new-list',...payload}];return {data:single?rows[0]||null:rows.slice(range[0],range[1]+1),error:null};}).then(resolve,reject);}};return q;}};}
 
 test('legacy lists remain tornado lists; cyclone exports retain year, category, and official winds',async()=>{
  const m=await model;assert.equal(m.rankedListType({}),'tornadoes');assert.equal(m.rankedListLabel({list_type:'cyclones'},false),'tropical cyclone');
@@ -101,4 +101,26 @@ test('a missing list-type migration keeps the creation draft and shows the requi
  vm.runInContext("currentUser={id:'owner'};currentProfile={username:'Owner'};",c);
  c.document.getElementById('newListType').value='cyclones';c.document.getElementById('newListTitle').value='Keep my draft';await vm.runInContext('createList()',c);
  assert.equal(c.document.getElementById('newListType').value,'cyclones');assert.equal(c.document.getElementById('newListTitle').value,'Keep my draft');assert.match(c.document.getElementById('statusBox').textContent,/supabase-user-list-types.sql/);assert.equal(c.document.getElementById('createListBtn').disabled,false);
+});
+
+test('list editing, saving and public viewing share automatic numeric order',async()=>{
+ const m=await model,client=mockClient({user_top100_lists:[{id:'l'}]}),c=vm.createContext(pageContext({supabase:client,...m}));vm.runInContext(moduleBody('user-lists.html'),c);
+ vm.runInContext("currentUser={id:'u'};activeList={id:'l',owner_id:'u',items:[{id:'a',estimate:'200'},{id:'text',estimate:'240+'},{id:'b',estimate:'250'}]};renderAll=()=>{};scheduleSave=()=>{};",c);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(listItems())',c)),['b','text','a']);
+ vm.runInContext("setListEstimate('a','260.5')",c);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(listItems())',c)),['a','text','b']);
+ await vm.runInContext('persistActiveList()',c);
+ assert.deepEqual(JSON.parse(JSON.stringify(client.calls[0].payload.items)).map(item=>item.id),['a','text','b']);
+ vm.runInContext('currentUser=null',c);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(listItems())',c)),['a','text','b']);
+});
+
+test('a guest viewing the owner’s cyclone list sees owner estimates instead of official data',async()=>{
+ const m=await model,cyclone=await dataImport(read('cyclones.js')),client=mockClient({user_top100_lists:[{id:'l',owner_id:'site-owner',owner_name:'Owner',list_type:'cyclones',items:[{id:'a',estimate:'999'},{id:'b'}]}]},{owners:['site-owner']}),c=vm.createContext(pageContext({supabase:client,...m,...cyclone}));vm.runInContext(moduleBody('user-lists.html'),c);
+ vm.runInContext("allCyclones=[{id:'a',name:'A',year:2000,peak_winds_mph:300,lowest_pressure_mb:850,owner_estimated_winds_mph:180,owner_estimated_pressure_mb:940},{id:'b',name:'B',year:2001,peak_winds_mph:100,lowest_pressure_mb:990,owner_estimated_winds_mph:230,owner_estimated_pressure_mb:900}];",c);
+ await vm.runInContext('loadLists()',c);vm.runInContext('activeList=lists[0]',c);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(listItems())',c)),['b','a']);
+ const html=vm.runInContext('renderSlots(false)',c);
+ assert.match(html,/Owner estimates: 230 mph/);assert.match(html,/900 mb/);assert.match(html,/180 mph/);assert.match(html,/940 mb/);
+ assert.doesNotMatch(html,/300 mph|850 mb|100 mph|990 mb|999/);
 });

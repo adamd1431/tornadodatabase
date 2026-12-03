@@ -141,7 +141,7 @@ import { cachedPublicMediaUrl } from './media-delivery.js';
 
 import { supabase } from './supabase.js';
 import { loadCyclones, cycloneUrl, cycloneWindKnots, cycloneWindLabel, cycloneIntensityLabel } from './cyclones.js';
-import { rankedListType, rankedListLabel, rankedListSearchText, loadRankedListCatalog } from './ranked-list-types.js';
+import { rankedListType, rankedListLabel, rankedListSearchText, loadRankedListCatalog, resolveRankedListOwners, rankedListUsesOwnerEstimates, rankedListRecord, rankedListEstimate, rankListEntries } from './ranked-list-types.js';
 
 const LIST_TABLE = "user_top100_lists";
 const LOCAL_LIST_KEY = "utwx:userTop100Lists:v1";
@@ -239,7 +239,7 @@ function listItems(list = activeList) {
 }
 
 function listEntries(list = activeList) {
-  return normalizeItemEntries(list?.items);
+  return rankListEntries(normalizeItemEntries(list?.items), rankedListType(list) === 'cyclones' ? allCyclones : allTornadoes, list);
 }
 
 function findListEntry(tornadoId, list = activeList) {
@@ -360,7 +360,7 @@ async function loadCycloneCatalog() {
 }
 
 function activeCatalog() {
-  return rankedListType(activeList) === 'cyclones' ? allCyclones : allTornadoes;
+  return rankedListType(activeList) === 'cyclones' ? allCyclones.map(row => rankedListRecord(row, activeList)) : allTornadoes;
 }
 
 async function loadLists() {
@@ -377,6 +377,7 @@ async function loadLists() {
     lists = localLists().map(list => withCurrentUsername({ ...list, items: normalizeItemEntries(list.items) }));
     showStatus("User list table is not set up yet, so lists are saving on this browser only for now.", "err");
   }
+  lists = await resolveRankedListOwners(supabase, lists);
 }
 
 async function createList() {
@@ -435,7 +436,8 @@ async function createList() {
       activeList = lists[0];
     }
 
-    if (!activeList) activeList = lists[0];
+    [activeList] = await resolveRankedListOwners(supabase, [activeList || lists[0]]);
+    lists = lists.map(list => list.id === activeList.id ? activeList : list);
     newListTitle.value = "";
     newListType.value = "";
     setUrlList(activeList.id);
@@ -447,9 +449,10 @@ async function createList() {
 
 async function persistActiveList({ quiet = false, target = activeList } = {}) {
   if (!target || !isOwner(target)) return false;
-  const savedList = { ...withCurrentUsername(target), items: normalizeItemEntries(target.items), updated_at: new Date().toISOString() };
+  const savedList = { ...withCurrentUsername(target), items: listEntries(target), updated_at: new Date().toISOString() };
 
   if (useLocalLists) {
+    lists = lists.map(list => list.id === savedList.id ? savedList : list);
     saveLocalLists();
     if (!quiet) showStatus("List saved on this browser.", "ok");
     return true;
@@ -656,7 +659,7 @@ function renderActiveList() {
 
     ${ownerCanEdit ? renderEditor() : ""}
 
-    ${ownerCanEdit && count > 1 ? `<p class="rank-move-note">Use “Move to rank” on a card to jump to any position. The other entries shift automatically.</p>` : ""}
+    <p class="rank-move-note">Numeric estimates sort highest first. Text estimates keep their positions.${rankedListUsesOwnerEstimates(activeList) ? ' Wind and pressure use the owner’s cyclone estimates.' : ''}</p>
 
     <div class="slots" id="slotList">
       ${renderSlots(ownerCanEdit)}
@@ -747,7 +750,8 @@ function renderSlots(ownerCanEdit) {
     const title = tornado?.name || `Unavailable ${rankedListLabel(activeList, false)}`;
     const date = cyclone ? String(tornado?.year || '') : formatDate(tornado?.date);
     const states = tornado ? (cyclone ? `${cycloneWindLabel(tornado)} · ${cycloneIntensityLabel(tornado,'lowest_pressure_mb','mb')}` : formatStates(tornado)) : 'Missing from approved database';
-    const estimate = normalizeEstimate(entry.estimate);
+    const estimate = rankedListEstimate(entry, tornado, activeList);
+    const ownerEstimates = rankedListUsesOwnerEstimates(activeList);
     const downDisabled = hideOpenSlots ? rank >= ids.length : rank >= RANK_LIMIT;
     return `<div class="slot" draggable="${ownerCanEdit ? "true" : "false"}" data-id="${esc(id)}" data-rank="${rank}" style="animation-delay:${Math.min(index * .018, .36)}s">
       <div class="rank ${rankClass(rank)}">#${rank}</div>
@@ -755,9 +759,9 @@ function renderSlots(ownerCanEdit) {
       <div class="slot-body">
         <div class="slot-name">${tornado ? `<a href="${esc(cyclone ? cycloneUrl(tornado) : tornadoDetailUrl(tornado))}">${esc(title)}</a>` : esc(title)}</div>
         ${date ? `<div class="slot-date">${esc(date)}</div>` : ""}
-        <div class="slot-meta">${esc(states)}</div>
-        ${estimate ? `<div class="slot-estimate">Estimate: ${esc(estimate)}</div>` : ""}
-        ${ownerCanEdit ? `<label class="estimate-edit"><span>Estimate</span><input type="text" value="${esc(estimate)}" placeholder="ex: 240 MPH" data-estimate-id="${esc(id)}"></label>` : ""}
+        <div class="slot-meta">${ownerEstimates ? 'Owner estimates: ' : ''}${esc(states)}</div>
+        ${estimate && !ownerEstimates ? `<div class="slot-estimate">Estimate: ${esc(estimate)}</div>` : ""}
+        ${ownerCanEdit && !ownerEstimates ? `<label class="estimate-edit"><span>Estimate</span><input type="text" value="${esc(estimate)}" placeholder="ex: 240" data-estimate-id="${esc(id)}"></label>` : ""}
         ${ownerCanEdit ? `<form class="rank-move" data-move-id="${esc(id)}" aria-label="Move ${esc(title)} to a rank">
           <label for="move-rank-${rank}">Move to rank</label>
           <input id="move-rank-${rank}" name="rank" type="number" min="1" max="${ids.length}" step="1" value="${rank}" required inputmode="numeric">
@@ -867,6 +871,7 @@ function bindEditor() {
     input.addEventListener("input", () => {
       setListEstimate(input.dataset.estimateId, input.value);
     });
+    input.addEventListener("change", renderAll);
   });
 
   document.querySelectorAll('.rank-move').forEach(form => {

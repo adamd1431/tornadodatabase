@@ -1,8 +1,9 @@
 const CYCLONE_PAGE_SIZE = 500;
 
 export function ownerWindEstimate(row) {
-  const raw = row?.owner_estimated_winds_mph;
+  const raw = row?.owner_estimated_winds_mph_text ?? row?.owner_estimated_winds_mph;
   if (!['number', 'string'].includes(typeof raw) || String(raw).trim() === '') return null;
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(raw).trim())) return null;
   const wind = Number(raw);
   return Number.isFinite(wind) && wind >= 0 && wind <= 500 ? wind : null;
 }

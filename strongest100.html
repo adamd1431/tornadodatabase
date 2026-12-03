@@ -74,7 +74,7 @@
 <main class="main">
   <div id="adminTools" class="admin-tools">
     <h3>Manage Top 100</h3>
-    <div class="admin-hint">Search a tornado, optionally choose a rank, then add it. Blank rank uses the next open spot.</div>
+    <div class="admin-hint">Numeric estimates sort highest first. Text estimates keep their positions. Search a tornado to add it; blank rank uses the next open spot.</div>
     <div class="quick-add">
       <div class="quick-search-wrap">
         <input id="quickSearch" class="assign-search" placeholder="Search tornado to add..." autocomplete="off">
@@ -102,6 +102,7 @@
 import { cachedPublicMediaUrl } from './media-delivery.js';
 
 import { supabase } from './supabase.js';
+import { rankTornadoEstimates } from './ranked-list-types.js';
 
 const grid = document.getElementById("grid");
 const rankedCountEl = document.getElementById("rankedCount");
@@ -506,7 +507,7 @@ function animateCounter(el, target, suffix = "") {
 }
 
 function getRankedInRange() {
-  return tornadoes
+  return rankTornadoEstimates(tornadoes, getWindEstimate)
     .filter(t => t.opinion_rank >= 1 && t.opinion_rank <= RANK_LIMIT)
     .sort((a, b) => a.opinion_rank - b.opinion_rank);
 }
@@ -552,6 +553,7 @@ async function load() {
 }
 
 function render() {
+  tornadoes = rankTornadoEstimates(tornadoes, getWindEstimate);
   grid.innerHTML = "";
   isOwner ? renderAdmin() : renderViewer();
 }
@@ -742,6 +744,7 @@ function renderAdmin() {
       estimateInput.addEventListener("pointerdown", e => e.stopPropagation());
       estimateInput.addEventListener("click", e => e.stopPropagation());
       estimateInput.addEventListener("input", () => setWindEstimate(assigned.id, estimateInput.value));
+      estimateInput.addEventListener("change", render);
 
       estimateLabel.appendChild(estimateInput);
       wrap.appendChild(estimateLabel);

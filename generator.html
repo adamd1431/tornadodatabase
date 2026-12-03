@@ -2129,6 +2129,7 @@ function imageChoiceMapToHistoryEntries(map) {
 
 function collectTop100ChoiceHistoryState() {
   return {
+    ranks: top100RankMap ? [...top100RankMap].map(([rank, row]) => [rank, String(row.id)]) : null,
     names: mapToHistoryEntries(top100NameChoices),
     dates: mapToHistoryEntries(top100DateChoices),
     ratings: mapToHistoryEntries(top100RatingChoices),
@@ -2295,6 +2296,14 @@ async function applyGeneratorHistoryState(state) {
       if (el) el.innerHTML = html || '';
     });
 
+    if (Array.isArray(state.top100Choices?.ranks) && top100RankMap) {
+      const records = new Map(top100AllTornadoes.map(row => [String(row.id), row]));
+      top100RankMap.clear();
+      state.top100Choices.ranks.forEach(([rank, id]) => {
+        const row = records.get(String(id));
+        if (row) top100RankMap.set(Number(rank), { ...row, opinion_rank: Number(rank) });
+      });
+    }
     top100NameChoices.clear();
     (state.top100Choices?.names || []).forEach(([rank, value]) => top100NameChoices.set(Number(rank), value));
     top100DateChoices.clear();
@@ -4655,11 +4664,13 @@ const top100NameChoices = new Map();
 const top100DateChoices = new Map();
 const top100RatingChoices = new Map();
 const top100EstimateChoices = new Map();
+const top100RankingTools = import('./ranked-list-types.js');
 let top100AllTornadoes = [];
 let top100RankMap = null;
 let top100UploadRank = null;
 let top100UploadTarget = 'primary';
 let top100PreviewTimer = null;
+let top100EstimateOrderTimer = null;
 let top100PreviewRevision = 0;
 let top30PreviewRequest = null;
 let top100ListContext = {
@@ -5431,6 +5442,45 @@ function setTop100RankEstimate(rank, value) {
   if (!isUserTop100ListMode()) setTop100StoredEstimate(tornado, next);
   setTop100Status(next ? `#${rank} wind estimate set to ${next}.` : `#${rank} wind estimate cleared.`, 'ok');
   queueTop100Preview();
+  clearTimeout(top100EstimateOrderTimer);
+  top100EstimateOrderTimer = setTimeout(() => applyTop100EstimateOrder(true), 650);
+}
+
+async function applyTop100EstimateOrder(renderEditor = false) {
+  clearTimeout(top100EstimateOrderTimer);
+  if (!top100RankMap) return false;
+  const { sortNumericRankEstimates } = await top100RankingTools;
+  const previous = [...top100RankMap.entries()].sort((a, b) => a[0] - b[0]);
+  const sorted = sortNumericRankEstimates(previous, ([rank, row]) => top100ListContext.usesOwnerEstimates
+    ? row.owner_estimated_winds_mph_text ?? row.owner_estimated_winds_mph
+    : getTop100EditedEstimate(rank, row));
+  if (sorted.every(([rank], index) => rank === previous[index][0])) return false;
+  const newRank = new Map(sorted.map(([oldRank], index) => [oldRank, previous[index][0]]));
+  for (const choices of [top100NameChoices, top100DateChoices, top100RatingChoices, top100EstimateChoices,
+    top100ImageChoices, top100SecondImageChoices, top30ThirdImageChoices, top30FourthImageChoices, top30ExplanationChoices]) {
+    const moved = [...choices].map(([rank, value]) => [newRank.get(rank) ?? rank, value]);
+    choices.clear();
+    moved.forEach(([rank, value]) => choices.set(rank, value));
+  }
+  top30PreviewRank = newRank.get(top30PreviewRank) ?? top30PreviewRank;
+  top100RankMap.clear();
+  sorted.forEach(([, row], index) => {
+    const rank = previous[index][0];
+    top100RankMap.set(rank, { ...row, opinion_rank: rank });
+  });
+  const ranksById = new Map([...top100RankMap].map(([rank, row]) => [String(row.id), rank]));
+  top100AllTornadoes = top100AllTornadoes.map(row => ranksById.has(String(row.id))
+    ? { ...row, opinion_rank: ranksById.get(String(row.id)) } : row);
+  if (renderEditor) {
+    const focused = document.activeElement;
+    const focusedRank = Number(focused?.dataset?.estimateRank);
+    const selection = focusedRank ? [focused.selectionStart, focused.selectionEnd] : null;
+    renderTop100Editor();
+    const input = focusedRank ? document.querySelector(`[data-estimate-rank="${newRank.get(focusedRank) ?? focusedRank}"]`) : null;
+    if (input) { input.focus({ preventScroll: true }); input.setSelectionRange(...selection); }
+    queueTop100Preview(); recordGeneratorHistory();
+  }
+  return true;
 }
 
 function resetTop100Estimate(rank) {
@@ -5442,6 +5492,7 @@ function resetTop100Estimate(rank) {
   setTop100Status(`#${rank} wind estimate cleared.`, 'ok');
   queueTop100Preview();
   recordGeneratorHistory();
+  applyTop100EstimateOrder(true);
 }
 
 function normalizeTop100Id(id) {
@@ -5503,6 +5554,7 @@ async function fetchTop100EditorData() {
       top100RankMap.set(rank, t);
     }
   });
+  await applyTop100EstimateOrder();
   window._tornadoList = top100AllTornadoes;
   return top100RankMap;
 }
@@ -5538,28 +5590,32 @@ async function fetchUserTop100ListData() {
     list = findLocalUserTop100List(listId);
   }
   if (!list) throw new Error('Could not find that user list.');
-  const { rankedListType, rankedGeneratorRecord, loadRankedListCatalog } = await import('./ranked-list-types.js');
+  const { rankedListType, rankedGeneratorRecord, loadRankedListCatalog, resolveRankedListOwners, rankedListUsesOwnerEstimates, rankListEntries, rankedListExportEstimate } = await top100RankingTools;
+  [list] = await resolveRankedListOwners(window._supabase, [list]);
   const recordType = rankedListType(list);
   top100AllTornadoes = (await loadRankedListCatalog(window._supabase, list)).map(row => rankedGeneratorRecord(row, list));
 
   const byId = new Map(top100AllTornadoes.map(t => [normalizeTop100Id(t.id), t]));
   top100RankMap = new Map();
-  normalizeUserTop100Entries(list.items).forEach(entry => {
+  rankListEntries(normalizeUserTop100Entries(list.items), top100AllTornadoes, list).forEach(entry => {
     const tornado = byId.get(normalizeTop100Id(entry.id));
     if (!tornado) return;
     const rank = top100RankMap.size + 1;
-    if (entry.estimate) top100EstimateChoices.set(rank, entry.estimate);
-    top100RankMap.set(rank, { ...tornado, opinion_rank: rank, top100EstimateText: entry.estimate || '' });
+    const estimate = rankedListExportEstimate(entry, tornado, list);
+    if (estimate) top100EstimateChoices.set(rank, estimate);
+    top100RankMap.set(rank, { ...tornado, opinion_rank: rank, top100EstimateText: estimate });
   });
 
   top100ListContext = {
     mode: 'user-list',
     recordType,
+    usesOwnerEstimates: rankedListUsesOwnerEstimates(list),
     listId,
     title: list.title || 'User List',
     ownerName: list.owner_name || '',
     count: top100RankMap.size
   };
+  return top100RankMap;
 
   window._tornadoList = top100AllTornadoes;
   return top100RankMap;
@@ -5878,7 +5934,7 @@ function renderTop100RankRow(rank) {
     ? formatTop100EstimateValue(originalEstimate)
     : originalEstimate;
   const estimateNote = isUserList
-    ? 'List estimate: type one for this export only'
+    ? (top100ListContext.usesOwnerEstimates ? 'Owner wind and pressure estimates' : 'List estimate · export-only edits · numeric values sort highest first')
     : `Saved estimate: ${escapeHtml(originalEstimateDisplay)}`;
   const rankColor = getTop100RankColor(rank);
   const rankActions = isUserList ? '' : `
@@ -5904,7 +5960,7 @@ function renderTop100RankRow(rank) {
         <div class="top100-name-note">Original date: ${escapeHtml(originalDate)}</div>
         <input type="text" value="${escapeHtml(editedRating)}" oninput="setTop100RankRating(${rank}, this.value)" aria-label="Rating for rank ${rank}">
         <div class="top100-name-note">Original rating: ${escapeHtml(originalRating)}</div>
-        <input type="text" value="${escapeHtml(editedEstimate)}" oninput="setTop100RankEstimate(${rank}, this.value)" placeholder="Estimate text" aria-label="Estimate text for rank ${rank}">
+        <input type="text" data-estimate-rank="${rank}" value="${escapeHtml(editedEstimate)}" oninput="setTop100RankEstimate(${rank}, this.value)" onchange="applyTop100EstimateOrder(true)" placeholder="Estimate text" aria-label="Estimate text for rank ${rank}">
         <div class="top100-name-note">${estimateNote}</div>
       </div>
       <div class="top100-card-actions">
@@ -6053,9 +6109,13 @@ async function fetchTop100RankMap() {
 
   if (error) throw error;
 
+  await loadTop100EstimateSettings();
+  const { rankTornadoEstimates } = await top100RankingTools;
+  const ranked = rankTornadoEstimates(data || [], getTop100StoredEstimate);
+
   const byRank = new Map();
   const duplicates = [];
-  (data || []).forEach(t => {
+  ranked.forEach(t => {
     const rank = Number(t.opinion_rank);
     if (!Number.isInteger(rank) || rank < 1 || rank > 100) return;
     if (byRank.has(rank)) duplicates.push(rank);
@@ -6070,37 +6130,17 @@ async function fetchTop100RankMap() {
 }
 
 async function fetchTop100TestRankMap() {
-  if (!window._supabase) throw new Error('Database is still loading. Try again in a second.');
-
-  const { data, error } = await window._supabase
-    .from('tornadoes')
-    .select('*')
-    .eq('status','approved')
-    .gte('opinion_rank', 1)
-    .lte('opinion_rank', 4)
-    .order('opinion_rank', { ascending: true });
-
-  if (error) throw error;
-
-  const byRank = new Map();
-  const duplicates = [];
-  (data || []).forEach(t => {
-    const rank = Number(t.opinion_rank);
-    if (!Number.isInteger(rank) || rank < 1 || rank > 4) return;
-    if (byRank.has(rank)) duplicates.push(rank);
-    else byRank.set(rank, t);
-  });
+  await applyTop100EstimateOrder();
+  const allRanks = top100RankMap || await fetchTop100RankMap();
+  const byRank = new Map([...allRanks].filter(([rank]) => rank >= 1 && rank <= 4));
 
   const missing = [];
   for (let rank = 1; rank <= 4; rank++) {
     if (!byRank.has(rank)) missing.push(rank);
   }
 
-  if (missing.length || duplicates.length) {
-    const parts = [];
-    if (missing.length) parts.push(`Missing ${formatRankList(missing)}`);
-    if (duplicates.length) parts.push(`Duplicate ${formatRankList(duplicates)}`);
-    throw new Error(`Fill out ranks #1-#4 first. ${parts.join('. ')}`);
+  if (missing.length) {
+    throw new Error(`Fill out ranks #1-#4 first. Missing ${formatRankList(missing)}`);
   }
 
   return byRank;
@@ -7668,6 +7708,7 @@ async function generateTop30Set() {
 
     const byRank = top100RankMap || (IS_USER_LIST_GENERATOR ? await fetchUserTop100ListData() : await fetchTop100RankMap());
     top100RankMap = byRank;
+    await applyTop100EstimateOrder();
     const ranks = getTop30ExportRanks(byRank, requestedCount);
     if (!ranks.length) {
       throw new Error('Add at least 1 ranked tornado before exporting Top 30 slides.');
@@ -7733,6 +7774,7 @@ async function generateTop30TestSlide() {
 
     const byRank = top100RankMap || (IS_USER_LIST_GENERATOR ? await fetchUserTop100ListData() : await fetchTop100RankMap());
     top100RankMap = byRank;
+    await applyTop100EstimateOrder();
     const ranks = getTop30ExportRanks(byRank, requestedCount);
     if (!ranks.length) {
       throw new Error('Add at least 1 ranked tornado before previewing a Top 30 slide.');
@@ -7771,6 +7813,7 @@ async function generateTop100Set() {
 
     const byRank = top100RankMap || (IS_USER_LIST_GENERATOR ? await fetchUserTop100ListData() : await fetchTop100RankMap());
     top100RankMap = byRank;
+    await applyTop100EstimateOrder();
     const exportChunks = getTop100ExportChunks(byRank);
     if (!exportChunks.length) {
       throw new Error('Add at least 4 ranked tornadoes before exporting slides.');
@@ -7895,7 +7938,7 @@ Object.assign(window,{
   applySelectedPreset,saveCurrentPreset,deleteSelectedPreset,
   syncColorFromHex,syncHighlightHex,syncShadowHex,syncStrokeHex,downloadImg,generateTop100Set,generateTop30Set,generateTop30TestSlide,generateTop100TestSlide,syncTop30ButtonLabel,onTop30CountKeydown,
   openTop100Editor,closeTop100Editor,closeTop100IfBg,queueTop100Preview,openTop100Database,triggerTop100Upload,handleTop100Upload,resetTop100Image,resetTop100SecondImage,onTop30StyleChange,previewTop30Rank,setTop30Explanation,resetTop30Photo,saveTop30ThemeColors,resetTop30ThemeColors,onLegendBackgroundInput,resetLegendBackground,
-  setTop100RankName,resetTop100Name,setTop100RankDate,resetTop100Date,setTop100RankRating,resetTop100Rating,setTop100RankEstimate,resetTop100Estimate,openTop100TornadoPicker,assignTop100RankFromModal,clearTop100Rank,moveTop100Rank,renderTop100Editor,queueTop100EditorSearch,
+  setTop100RankName,resetTop100Name,setTop100RankDate,resetTop100Date,setTop100RankRating,resetTop100Rating,setTop100RankEstimate,resetTop100Estimate,applyTop100EstimateOrder,openTop100TornadoPicker,assignTop100RankFromModal,clearTop100Rank,moveTop100Rank,renderTop100Editor,queueTop100EditorSearch,
   openTextFullscreen,closeTextFullscreen,closeTextFullscreenIfBg,onFullscreenTextInput,onFullscreenTextKeydown,syncFullscreenFont,syncFullscreenFontSize,syncFullscreenColor,syncFullscreenHex,
   onTxtInput,onTxtSelect,onTxtKeydown,onTxtBeforeInput,onTxtPaste,onFontSizeControlInput,undoGeneratorChange,redoGeneratorChange
 });
