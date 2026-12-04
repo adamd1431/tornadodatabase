@@ -117,6 +117,13 @@
         <details class="panel appearance">
           <summary>Appearance &amp; export</summary>
           <div class="appearance-body">
+            <div id="comparisonAppearance" hidden>
+              <div class="field"><label for="comparisonBackground">Background</label><select id="comparisonBackground"><option value="solid">Color + soft light</option><option value="photo">Blurred satellite image</option></select></div>
+              <div class="field-grid">
+                <div class="field"><label for="comparisonBackgroundColor">Background color</label><input id="comparisonBackgroundColor" type="color" value="#08262b"></div>
+                <div class="field"><label for="comparisonOwnerAccent">My estimate color</label><input id="comparisonOwnerAccent" type="color" value="#ffc58f"></div>
+              </div>
+            </div>
             <div id="auraBadgeOptions">
 
               <div class="field"><div><label class="checkbox"><input id="headingGlow" type="checkbox"> Glow number and title</label><p class="hint">Old Aura-style glow using your Aura color.</p></div></div>
@@ -124,7 +131,7 @@
               <div class="field" id="rankingField" hidden><label for="rankingNumber">Ranking number</label><input id="rankingNumber" type="number" min="1" max="99999" step="1" value="20"><p class="hint" id="rankingPreview">Displayed as 20 inside a hurricane outline, at the same size as the title.</p></div>
             </div>
             <div id="auraOptions" class="aura-options">
-              <div class="field"><label for="auraAccent">Aura color</label><input id="auraAccent" type="color" value="#b13c97"></div>
+              <div class="field"><label for="auraAccent" id="accentLabel">Aura color</label><input id="auraAccent" type="color" value="#b13c97"></div>
               <div class="range-heading"><label for="auraStrength">Aura intensity</label><output id="auraStrengthValue" for="auraStrength">17%</output></div>
               <input id="auraStrength" type="range" min="0" max="100" step="1" value="17">
               <p class="hint" id="auraStrengthHint">Adjust depth and image contrast.</p>
@@ -186,7 +193,7 @@
       </form>
 
       <section class="preview-column" aria-labelledby="previewHeading" tabindex="0">
-        <div class="preview-toolbar"><div class="preview-style"><h2 id="previewHeading"><span class="live-dot"></span>Live preview</h2><label class="sr-only" for="slideStyle">Slide style</label><select id="slideStyle" class="slide-style"><option value="aura">Aura</option><option value="new-aura">New Aura</option><option value="aesthetic">Aesthetic</option><option value="aesthetic2">Aesthetic2</option><option value="old-aura">Old Aura</option><option value="classic">Classic</option></select></div><div class="preview-actions"><span id="dimensions">1024 × 768</span><button type="button" class="button primary download-button" id="downloadGraphic" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download PNG</button></div></div>
+        <div class="preview-toolbar"><div class="preview-style"><h2 id="previewHeading"><span class="live-dot"></span>Live preview</h2><label class="sr-only" for="slideStyle">Slide style</label><select id="slideStyle" class="slide-style"><option value="aura">Aura</option><option value="ocean-glass">Ocean Glass</option><option value="atlas">Atlas</option><option value="satellite-cover">Satellite Cover</option><option value="new-aura">New Aura</option><option value="aesthetic">Aesthetic</option><option value="aesthetic2">Aesthetic2</option><option value="old-aura">Old Aura</option><option value="classic">Classic</option></select></div><div class="preview-actions"><span id="dimensions">1024 × 768</span><button type="button" class="button primary download-button" id="downloadGraphic" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download PNG</button></div></div>
         <div class="preview-shell" id="previewShell">
           <canvas id="graphicCanvas" width="1024" height="768" tabindex="0" aria-label="Tropical cyclone graphic preview. Drag to position the image; use arrow keys to pan.">Your tropical cyclone graphic will appear here.</canvas>
           <div class="drop-overlay" aria-hidden="true">Drop a satellite image</div>
@@ -210,7 +217,7 @@
       <div id="mediaResults" class="media-results"></div>
     </div>
   </dialog>
-  <script type="module" src="tropical-cyclone-generator.js?v=year-ranges-1"></script>
+  <script type="module" src="tropical-cyclone-generator.js?v=comparison-styles-1"></script>
   <script src="mobile.js?v=phone-2" defer></script>
 </body>
 </html>

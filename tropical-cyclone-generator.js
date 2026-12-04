@@ -1,11 +1,11 @@
 import { cycloneYear, cycloneWindLabel, cycloneIntensityLabel } from './cyclones.js';
 import { graphicFontRequests } from './graphic-fonts.js';
-import { DEFAULT_GRAPHIC, normalizeGraphic, graphicDimensions, graphicWind, graphicLabels, graphicTopLeftBadge, graphicEstimateValues, graphicStormDetails, graphicFilename, shortStormName, imageFrame, drawCycloneGraphic, graphicPhotoArea, graphicInsetFrame, graphicCornerRadius, dualGraphicStyle, clamp } from './tropical-cyclone-graphic.js?v=year-ranges-1';
+import { DEFAULT_GRAPHIC, normalizeGraphic, graphicDimensions, graphicWind, graphicLabels, graphicTopLeftBadge, graphicEstimateValues, graphicStormDetails, graphicFilename, shortStormName, imageFrame, drawCycloneGraphic, graphicPhotoArea, graphicInsetFrame, graphicCornerRadius, dualGraphicStyle, comparisonGraphicStyle, clamp } from './tropical-cyclone-graphic.js?v=comparison-styles-1';
 import { cachedPublicMediaUrl } from './media-delivery.js';
 import { loadPublicCatalog } from './public-catalog.js';
 
 const get=id=>document.getElementById(id),form=get('graphicForm'),canvas=get('graphicCanvas'),context=canvas.getContext('2d');
-const controls={name:'stormName',identifier:'stormId',wind:'stormWind',pressure:'stormPressure',peak:'peakNumber',total:'peakTotal',showCounter:'showCounter',note:'stormNote',heading:'intensityHeading',aspect:'aspectRatio',ratioWidth:'ratioWidth',ratioHeight:'ratioHeight',width:'outputWidth',font:'fontFace',color:'textColor',pressureUnit:'pressureUnit',textScale:'textScale',subtitleScale:'subtitleScale',noteScale:'noteScale',insetWidth:'insetWidth',insetHeight:'insetHeight',insetRight:'insetRight',insetBottom:'insetBottom',backdrop:'backdrop',topShadow:'topShadow',bottomShadow:'bottomShadow',shadow:'textShadow',style:'slideStyle',accent:'auraAccent',auraStrength:'auraStrength',estimateSource:'estimateSource',texture:'auraTexture',year:'stormYear',officialWind:'officialWind',officialPressure:'officialPressure',ownerWind:'ownerWind',ownerPressure:'ownerPressure',topLeftBadge:'topLeftBadge',rank:'rankingNumber',subtitle:'stormSubtitle',monochrome:'monochromeImage',enhance:'enhanceImage',headingAlign:'headingAlign',outline:'slideOutline',outlineColor:'outlineColor',cornerRadius:'cornerRadius',headingGlow:'headingGlow'};
+const controls={name:'stormName',identifier:'stormId',wind:'stormWind',pressure:'stormPressure',peak:'peakNumber',total:'peakTotal',showCounter:'showCounter',note:'stormNote',heading:'intensityHeading',aspect:'aspectRatio',ratioWidth:'ratioWidth',ratioHeight:'ratioHeight',width:'outputWidth',font:'fontFace',color:'textColor',pressureUnit:'pressureUnit',textScale:'textScale',subtitleScale:'subtitleScale',noteScale:'noteScale',insetWidth:'insetWidth',insetHeight:'insetHeight',insetRight:'insetRight',insetBottom:'insetBottom',backdrop:'backdrop',topShadow:'topShadow',bottomShadow:'bottomShadow',shadow:'textShadow',style:'slideStyle',accent:'auraAccent',auraStrength:'auraStrength',estimateSource:'estimateSource',texture:'auraTexture',year:'stormYear',officialWind:'officialWind',officialPressure:'officialPressure',ownerWind:'ownerWind',ownerPressure:'ownerPressure',topLeftBadge:'topLeftBadge',rank:'rankingNumber',subtitle:'stormSubtitle',monochrome:'monochromeImage',enhance:'enhanceImage',headingAlign:'headingAlign',outline:'slideOutline',outlineColor:'outlineColor',cornerRadius:'cornerRadius',headingGlow:'headingGlow',backgroundMode:'comparisonBackground',backgroundColor:'comparisonBackgroundColor',ownerAccent:'comparisonOwnerAccent'};
 const windFields=['wind','officialWind','ownerWind'],mphPerKnot=1.1507794480235;
 let windInputUnit='knots',fontLoading=false,fontVersion=0;
 const graphicFontLoads=new Map();
@@ -21,7 +21,7 @@ async function prepareGraphicFont(){
   finally{if(run===fontVersion){fontLoading=false;scheduleRender();}}
 }
 let image=null,imageVersion=0,imageLoading=false,insetImage=null,insetVersion=0,insetLoading=false,insetPreviewUrl=null,insetManual=false,exporting=false,renderRequest=0,appliedStorm=null,activeStyle='aura';
-const styleAppearance={aura:{font:'inter',accent:'#b13c97',color:'#ffffff',auraStrength:17,headingAlign:'center',cornerRadius:32},'new-aura':{font:'inter',accent:'#a88bdf',color:'#ffffff',auraStrength:17,headingAlign:'left',cornerRadius:28},aesthetic:{font:'inter',accent:'#bcb4ef',color:'#ffffff',auraStrength:17,headingAlign:'center',cornerRadius:28},aesthetic2:{font:'barlowCondensed',accent:'#ba5c33',color:'#342920',auraStrength:17,headingAlign:'center',cornerRadius:28},'old-aura':{font:'arial',accent:'#a7b7ff',color:'#ffffff',auraStrength:68},classic:{font:'arial',accent:'#b9d4f4',color:'#ffffff',auraStrength:55}};
+const styleAppearance={'satellite-cover':{font:'inter',accent:'#b4ccff',ownerAccent:'#ffc58f',color:'#ffffff',auraStrength:18,headingAlign:'left',cornerRadius:0},'ocean-glass':{font:'cormorantGaramond',accent:'#95dfcb',ownerAccent:'#ffc58f',backgroundColor:'#08262b',backgroundMode:'solid',color:'#edf7f2',auraStrength:22,headingAlign:'left',cornerRadius:28},atlas:{font:'barlowCondensed',accent:'#a9d2ee',ownerAccent:'#e9bb82',backgroundColor:'#101b27',backgroundMode:'solid',color:'#f3f7fa',auraStrength:12,headingAlign:'left',cornerRadius:14},aura:{font:'inter',accent:'#b13c97',color:'#ffffff',auraStrength:17,headingAlign:'center',cornerRadius:32},'new-aura':{font:'inter',accent:'#a88bdf',color:'#ffffff',auraStrength:17,headingAlign:'left',cornerRadius:28},aesthetic:{font:'inter',accent:'#bcb4ef',color:'#ffffff',auraStrength:17,headingAlign:'center',cornerRadius:28},aesthetic2:{font:'barlowCondensed',accent:'#ba5c33',color:'#342920',auraStrength:17,headingAlign:'center',cornerRadius:28},'old-aura':{font:'arial',accent:'#a7b7ff',color:'#ffffff',auraStrength:68},classic:{font:'arial',accent:'#b9d4f4',color:'#ffffff',auraStrength:55}};
 let frame={zoom:1,x:50,y:50,fit:'cover'};
 const status=(message,error=false)=>{get('graphicStatus').textContent=message;get('graphicStatus').classList.toggle('error',error);};
 function readState(){const data={};for(const [key,id]of Object.entries(controls)){const el=get(id);if(el)data[key]=el.type==='checkbox'?el.checked:el.value;}if(!insetManual)for(const key of ['insetWidth','insetHeight','insetRight','insetBottom'])data[key]=DEFAULT_GRAPHIC[key];if(windInputUnit==='mph')for(const key of windFields)if(data[key]!=='')data[key]=Number(data[key])/mphPerKnot;return normalizeGraphic(data);}
@@ -56,19 +56,20 @@ function render(){
   const wind=graphicWind(state.wind);get('windConversion').textContent=state.windMissing?'Enter a wind estimate.':`${wind.mph.toFixed(1)} mph · ${wind.kph.toFixed(1)} km/h`;
   const missing=[state.windMissing?'wind':'',state.pressureMissing?'pressure':''].filter(Boolean);
   const officialLabel=dualGraphicStyle(state.style)?'Official estimates (JTWC)':'Official figures';
+  const designed=comparisonGraphicStyle(state.style);get('comparisonAppearance').hidden=!designed;get('accentLabel').textContent=designed?'Official estimate color':state.style==='satellite-cover'?'Accent color':'Aura color';
   const dual=dualGraphicStyle(state.style);get('estimateSourceField').hidden=dual;get('singleEstimateFields').hidden=dual;get('dualEstimateFields').hidden=!dual;
   get('titleAlignmentField').hidden=!dual;get('auraBadgeOptions').hidden=!dual;get('topLeftBadge').disabled=!dual;get('headingAlign').disabled=!dual;get('headingGlow').disabled=!dual;
   const ranked=dual&&state.topLeftBadge==='rank';get('rankingField').hidden=!ranked;get('rankingNumber').disabled=!ranked;get('rankingNumber').required=ranked;
-  get('rankingPreview').textContent=`Displayed as ${state.rank} inside a hurricane outline, at the same size as the title.`;
+  get('rankingPreview').textContent=designed?`Displayed as NO. ${state.rank} in the slide header.`:`Displayed as ${state.rank} inside a hurricane outline, at the same size as the title.`;
   get('pickerEstimateField').hidden=dual||pickerTarget==='inset';get('dualPickerHint').hidden=!dual&&pickerTarget!=='inset';get('dualPickerHint').textContent=pickerTarget==='inset'?'Choose the second image for your inset.':'Includes official estimates and my estimate.';
   for(const id of ['stormWind','stormPressure','estimateSource','pickerEstimateSource'])get(id).disabled=dual;
   for(const id of ['officialWind','officialPressure','ownerWind','ownerPressure'])get(id).disabled=!dual;
   for(const id of ['estimateSource','pickerEstimateSource'])get(id).querySelector('[value="official"]').textContent=officialLabel;
   get('estimateSourceHint').textContent=missing.length?`Enter ${missing.join(' and ')} for ${state.estimateSource==='owner'?'my estimate':officialLabel.toLowerCase()}.`:'The selected source is shown on your graphic.';
-  get('stormYearField').hidden=!dual;get('stormYear').disabled=!dual;
-  get('stormSubtitleField').hidden=!dual;get('stormSubtitle').disabled=!dual;get('subtitleScaleOptions').hidden=!dual;get('subtitleScale').disabled=!dual;get('monochromeImage').disabled=!dual;get('slideOutline').disabled=!dual;get('cornerRadius').disabled=!dual;get('outlineColorField').hidden=!dual||state.outline!=='custom';get('outlineColor').disabled=!dual||state.outline!=='custom';
-  get('intensityHeadingField').hidden=dual;get('intensityHeading').disabled=dual;
-  get('imagePositionHint').textContent=dual?'Drag the preview to center the eye between the title and estimates.':'Drag the preview to keep the eye in the open space above the title.';
+  get('stormYearField').hidden=!dual&&state.style!=='satellite-cover';get('stormYear').disabled=!dual&&state.style!=='satellite-cover';
+  get('stormSubtitleField').hidden=!dual&&state.style!=='satellite-cover';get('stormSubtitle').disabled=!dual&&state.style!=='satellite-cover';get('subtitleScaleOptions').hidden=!dual&&state.style!=='satellite-cover';get('subtitleScale').disabled=!dual&&state.style!=='satellite-cover';get('monochromeImage').disabled=!dual;get('slideOutline').disabled=!dual;get('cornerRadius').disabled=!dual;get('outlineColorField').hidden=!dual||state.outline!=='custom';get('outlineColor').disabled=!dual||state.outline!=='custom';
+  get('intensityHeadingField').hidden=dual||state.style==='satellite-cover';get('intensityHeading').disabled=dual||state.style==='satellite-cover';
+  get('imagePositionHint').textContent=designed?'Drag the photo to center the eye within the frame.':dual?'Drag the preview to center the eye between the title and estimates.':'Drag the preview to keep the eye in the open space above the title.';
   get('auraStrengthHint').textContent=dual?'Adjust depth and image contrast.':'Adjust the glow and vignette to suit your image.';
   get('zoomValue').value=`${Math.round(frame.zoom*100)}%`;get('textScaleValue').value=`${state.textScale}%`;for(const key of ['subtitleScale','noteScale'])get(key+'Value').value=`${state[key]}%`;get('backdropValue').value=`${state.backdrop}%`;
   const auraOptions=get('auraOptions');if(auraOptions)auraOptions.hidden=state.style==='classic';
@@ -107,7 +108,8 @@ get('windInputUnit').addEventListener('change',event=>{
   scheduleRender();
 });
 get('slideStyle').addEventListener('change',()=>{
-  const state=readState();styleAppearance[activeStyle]={font:state.font,accent:state.accent,auraStrength:state.auraStrength,color:state.color,headingAlign:state.headingAlign,cornerRadius:state.cornerRadius};
+  const state=readState();styleAppearance[activeStyle]={font:state.font,accent:state.accent,auraStrength:state.auraStrength,color:state.color,headingAlign:state.headingAlign,cornerRadius:state.cornerRadius,backgroundMode:state.backgroundMode,backgroundColor:state.backgroundColor,ownerAccent:state.ownerAccent};
+  if(state.style==='satellite-cover'&&dualGraphicStyle(activeStyle)){const source=state.estimateSource;writeFields({wind:state[source+'Wind']??'',pressure:state[source+'Pressure']??''});}
   activeStyle=state.style;writeFields(styleAppearance[activeStyle]);prepareGraphicFont();scheduleRender();
 });
 get('fontFace').addEventListener('change',prepareGraphicFont);
@@ -281,6 +283,8 @@ function renderMedia(){
   }
 }
 get('satelliteFilter').addEventListener('click',()=>{satelliteOnly=true;renderMedia();});get('allImagesFilter').addEventListener('click',()=>{satelliteOnly=false;renderMedia();});
+const requestedStyle=new URLSearchParams(location.search).get('style');
+if(comparisonGraphicStyle(requestedStyle)||requestedStyle==='satellite-cover'){get('slideStyle').value=requestedStyle;activeStyle=requestedStyle;writeFields(styleAppearance[requestedStyle]);}
 prepareGraphicFont();
 document.fonts?.ready.then(scheduleRender);document.fonts?.addEventListener('loadingdone',scheduleRender);
 render();
