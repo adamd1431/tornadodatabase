@@ -1,7 +1,7 @@
 import { GRAPHIC_FONTS, canonicalGraphicFont, graphicCanvasFont } from './graphic-fonts.js';
 import {parseCycloneYear,cycloneYear} from './cyclones.js';
-import { comparisonGraphicStyle, comparisonSlideLayout, drawComparisonSlide, drawSatelliteCover } from './cyclone-comparison-styles.js?v=cover-comparison-2';
-export { comparisonGraphicStyle, comparisonSlideLayout, satelliteCoverLayout } from './cyclone-comparison-styles.js?v=cover-comparison-2';
+import { comparisonGraphicStyle, comparisonSlideLayout, drawComparisonSlide, drawSatelliteCover } from './cyclone-comparison-styles.js?v=clean-cover-3';
+export { comparisonGraphicStyle, comparisonSlideLayout, satelliteCoverLayout } from './cyclone-comparison-styles.js?v=clean-cover-3';
 export { GRAPHIC_FONTS } from './graphic-fonts.js';
 export const DEFAULT_GRAPHIC = Object.freeze({ name:'POLO',identifier:'EP172026',wind:155,pressure:900,peak:3,total:3,showCounter:false,note:'→ third-lowest pressure for an EPac system!',heading:'PEAK INTENSITY:',aspect:'1:1',ratioWidth:1,ratioHeight:1,width:1024,font:'inter',color:'#ffffff',rounding:.1,pressureUnit:'mb',textScale:100,subtitleScale:135,noteScale:170,insetSize:32,insetWidth:285,insetHeight:180,insetRight:null,insetBottom:null,backdrop:25,topShadow:14,bottomShadow:14,shadow:true,style:'aura',accent:'#b13c97',auraStrength:17,estimateSource:'official',texture:54,year:'2026',officialWind:155,officialPressure:900,ownerWind:null,ownerPressure:null,topLeftBadge:'rank',rank:20,subtitle:'',monochrome:false,enhance:false,headingAlign:'center',outline:'none',outlineColor:'#ffffff',cornerRadius:null,headingGlow:false,backgroundColor:'#08262b',ownerAccent:'#ffc58f',backgroundMode:'solid',coverFilter:'aurora',coverFilterAmount:45 });
 export const clamp = (value,min,max) => Math.max(min,Math.min(max,value));

@@ -68,6 +68,7 @@ test('Satellite Cover exports both independent estimates over the full-frame ori
     m.drawCycloneGraphic(ctx,image,state);
     const words=calls.filter(call=>'value'in call).map(call=>call.value);
     for(const value of ['POLO','178.4','195.6','900.0','880.0','WIND','PRESSURE','OFFICIAL ESTIMATE','MY ESTIMATE'])assert.ok(words.includes(value),value);
+    assert.equal(words.includes('INTENSITY COMPARISON'),false);
     const photos=calls.filter(call=>call.image);assert.equal(photos.length,1);assert.ok(photos[0].width>=m.graphicDimensions(state).width);assert.ok(photos[0].height>=m.graphicDimensions(state).height);
     assert.match(m.graphicFilename(state),/satellite-cover/);
     const dims=m.graphicDimensions(state),layout=m.satelliteCoverLayout(dims.width,dims.height,135);

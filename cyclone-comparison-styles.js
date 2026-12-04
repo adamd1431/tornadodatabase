@@ -183,7 +183,7 @@ export function drawCoverImageTreatment(ctx, state, width, height) {
   ctx.restore();
 }
 
-export function drawSatelliteCover(ctx, image, state, frame, inset, {width, height, sections, labels, imageFrame, insetFrame}) {
+export function drawSatelliteCover(ctx, image, state, frame, inset, {width, height, sections, imageFrame, insetFrame}) {
   const {unit: u, margin, footerY, titleY, metadataY, note} = satelliteCoverLayout(width, height, state.textScale), contentWidth = width - margin * 2;
   const accent = state.accent;
   ctx.save(); ctx.fillStyle = '#07111b'; ctx.fillRect(0, 0, width, height);
@@ -196,14 +196,10 @@ export function drawSatelliteCover(ctx, image, state, frame, inset, {width, heig
     drawPhoto(ctx, inset, state, {}, insetFrame, false, imageFrame);
     ctx.strokeStyle = rgba(state.color, .8); ctx.lineWidth = 2 * u; rounded(ctx, insetFrame, 8 * u); ctx.stroke();
   }
-  ctx.save(); ctx.font = graphicCanvasFont('inter', 12 * u, '700'); const badgeWidth = Math.min(contentWidth, ctx.measureText('INTENSITY COMPARISON').width + 30 * u); ctx.restore();
-  const badge = {x: margin, y: 34 * u, width: badgeWidth, height: 38 * u};
-  ctx.fillStyle = 'rgba(6,16,27,.76)'; ctx.strokeStyle = rgba(accent, .42); ctx.lineWidth = u; rounded(ctx, badge, 7 * u); ctx.fill(); ctx.stroke();
-  text(ctx, 'INTENSITY COMPARISON', badge.x + 15 * u, badge.y + 12 * u, 12 * u, badge.width - 30 * u, {face: '700', color: state.color});
   if (state.showCounter) text(ctx, `PEAK ${state.peak} / ${state.total}`, width - margin, 47 * u, 13 * u, width * .3, {align: 'right', face: '600', color: state.color});
   if (state.shadow) {ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 5 * u; ctx.shadowOffsetY = 2 * u;}
-  text(ctx, [state.year, state.identifier || state.subtitle].filter(Boolean).join('  /  '), margin, metadataY, 15 * u * state.subtitleScale / 100, contentWidth, {face: '600', color: accent});
-  text(ctx, (state.name || 'Storm').toUpperCase(), margin - 3 * u, titleY, 108 * u * state.textScale / 100, contentWidth, {font: state.font, face: 'italic 900', color: state.color});
+  text(ctx, [state.year, state.identifier || state.subtitle].filter(Boolean).join('  /  '), margin, metadataY, 13 * u * state.subtitleScale / 100, contentWidth, {face: '500', color: rgba(state.color, .8)});
+  text(ctx, (state.name || 'Storm').toUpperCase(), margin - 3 * u, titleY, 108 * u * state.textScale / 100, contentWidth, {font: state.font, face: 'italic 800', color: state.color});
   if (state.note) {
     let size = 16 * u * state.noteScale / 100;
     const wrap = () => {ctx.font = graphicCanvasFont('inter', size, '500'); const lines = []; let line = ''; for (const word of state.note.split(/\s+/)) { if (line && ctx.measureText(`${line} ${word}`).width > note.width) {lines.push(line); line = word;} else line = line ? `${line} ${word}` : word;} if (line) lines.push(line); return lines;};
@@ -211,22 +207,19 @@ export function drawSatelliteCover(ctx, image, state, frame, inset, {width, heig
     lines.forEach((line, i) => text(ctx, line, note.x, note.y + i * size * 1.25, size, note.width, {face: '500', color: rgba(state.color, .9)}));
   }
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = rgba(state.color, .3); ctx.lineWidth = u; ctx.beginPath(); ctx.moveTo(margin, footerY); ctx.lineTo(width - margin, footerY); ctx.stroke();
-  ctx.strokeStyle = accent; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.moveTo(margin, footerY); ctx.lineTo(margin + 70 * u, footerY); ctx.stroke();
-  const panelWidth = (contentWidth - 28 * u) / 2;
+  ctx.strokeStyle = rgba(state.color, .22); ctx.lineWidth = u; ctx.beginPath(); ctx.moveTo(margin, footerY); ctx.lineTo(width - margin, footerY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(width / 2, footerY + 26 * u); ctx.lineTo(width / 2, height - 48 * u); ctx.stroke();
+  const panelWidth = (contentWidth - 64 * u) / 2;
   sections.forEach((section, index) => {
-    const x = margin + index * (panelWidth + 28 * u), color = index ? state.ownerAccent : state.accent;
-    const box = {x, y: footerY + 13 * u, width: panelWidth, height: 164 * u};
-    ctx.fillStyle = 'rgba(7,17,29,.43)'; ctx.strokeStyle = rgba(color, .28); ctx.lineWidth = u;
-    rounded(ctx, box, 12 * u); ctx.fill(); ctx.stroke();
-    const left = x + 18 * u, inner = panelWidth - 36 * u, column = (inner - 18 * u) / 2, right = left + column + 18 * u;
-    text(ctx, index ? 'MY ESTIMATE' : 'OFFICIAL ESTIMATE', left, box.y + 18 * u, 14 * u, inner, {face: '700', color});
-    text(ctx, 'WIND', left, box.y + 52 * u, 11 * u, column, {face: '600', color: rgba(state.color, .6)});
-    text(ctx, 'PRESSURE', right, box.y + 52 * u, 11 * u, column, {face: '600', color: rgba(state.color, .6)});
-    metric(ctx, section.wind ? section.wind.mph.toFixed(1) : '—', 'mph', left, box.y + 74 * u, column, 53 * u, state, state.color, u, '800');
-    metric(ctx, section.pressure === null ? '—' : section.pressure.toFixed(1), state.pressureUnit, right, box.y + 74 * u, column, 53 * u, state, state.color, u, '800');
-    text(ctx, section.wind ? `${section.wind.knots.toFixed(1)} kt` : 'Not provided', left, box.y + 135 * u, 12 * u, column, {color: rgba(state.color, .62)});
-    if (section.pressure === null) text(ctx, 'Not provided', right, box.y + 135 * u, 12 * u, column, {color: rgba(state.color, .62)});
+    const left = margin + index * (panelWidth + 64 * u), color = index ? state.ownerAccent : state.accent;
+    const column = (panelWidth - 26 * u) / 2, right = left + column + 26 * u;
+    text(ctx, index ? 'MY ESTIMATE' : 'OFFICIAL ESTIMATE', left, footerY + 28 * u, 14 * u, panelWidth, {face: '600', color});
+    text(ctx, 'WIND', left, footerY + 66 * u, 11 * u, column, {face: '500', color: rgba(state.color, .58)});
+    text(ctx, 'PRESSURE', right, footerY + 66 * u, 11 * u, column, {face: '500', color: rgba(state.color, .58)});
+    metric(ctx, section.wind ? section.wind.mph.toFixed(1) : '—', 'mph', left, footerY + 87 * u, column, 51 * u, state, state.color, u, '700');
+    metric(ctx, section.pressure === null ? '—' : section.pressure.toFixed(1), state.pressureUnit, right, footerY + 87 * u, column, 51 * u, state, state.color, u, '700');
+    text(ctx, section.wind ? `${section.wind.knots.toFixed(1)} kt` : 'Not provided', left, footerY + 148 * u, 12 * u, column, {color: rgba(state.color, .58)});
+    if (section.pressure === null) text(ctx, 'Not provided', right, footerY + 148 * u, 12 * u, column, {color: rgba(state.color, .58)});
   });
   ctx.restore();
 }
