@@ -172,6 +172,15 @@ export function drawCoverImageTreatment(ctx, state, width, height) {
   const strength = state.coverFilterAmount / 100;
   if (state.coverFilter === 'none' || strength === 0) return;
   ctx.save(); ctx.filter = 'none';
+  if (state.coverFilter === 'violet') {
+    const violet = ctx.createLinearGradient(0, 0, width, height * .65);
+    violet.addColorStop(0, `rgba(89,70,218,${strength * .92})`);
+    violet.addColorStop(.50, `rgba(169,151,255,${strength * .92})`);
+    violet.addColorStop(1, `rgba(112,111,229,${strength * .92})`);
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = violet; ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(104,80,242,${strength * .28})`; ctx.fillRect(0, 0, width, height);
+    ctx.restore(); return;
+  }
   const colors = state.coverFilter === 'silver' ? ['#97c9e7', '#588bae', '#afc0e2'] : state.coverFilter === 'vice' ? ['#78dddc', '#9367c8', '#ff8bb6'] : ['#45a4b4', '#6877bd', '#bd7aaf'];
   const light = ctx.createLinearGradient(0, 0, width, height);
   colors.forEach((color, index) => light.addColorStop(index / 2, rgba(color, strength * .8)));

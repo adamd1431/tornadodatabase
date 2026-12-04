@@ -1,6 +1,6 @@
 import { cycloneYear, cycloneWindLabel, cycloneIntensityLabel } from './cyclones.js';
 import { graphicFontRequests, graphicCanvasFont } from './graphic-fonts.js';
-import { DEFAULT_GRAPHIC, CLEAN_GLASS_APPEARANCE, PHOTO_EDITORIAL_APPEARANCE, normalizeGraphic, graphicDimensions, graphicWind, graphicLabels, graphicTopLeftBadge, graphicEstimateValues, graphicStormDetails, graphicFilename, shortStormName, imageFrame, drawCycloneGraphic, graphicPhotoArea, graphicInsetFrame, graphicCornerRadius, dualGraphicStyle, comparisonGraphicStyle, clamp } from './tropical-cyclone-graphic.js?v=photo-editorial-1';
+import { DEFAULT_GRAPHIC, CLEAN_GLASS_APPEARANCE, PHOTO_EDITORIAL_APPEARANCE, normalizeGraphic, graphicDimensions, graphicWind, graphicLabels, graphicTopLeftBadge, graphicEstimateValues, graphicStormDetails, graphicFilename, shortStormName, imageFrame, drawCycloneGraphic, graphicPhotoArea, graphicInsetFrame, graphicCornerRadius, dualGraphicStyle, comparisonGraphicStyle, clamp } from './tropical-cyclone-graphic.js?v=photo-editorial-2';
 import { cachedPublicMediaUrl } from './media-delivery.js';
 import { loadPublicCatalog } from './public-catalog.js';
 

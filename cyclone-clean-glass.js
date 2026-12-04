@@ -1,5 +1,5 @@
 import { graphicCanvasFont } from './graphic-fonts.js';
-import { drawCoverImageTreatment } from './cyclone-comparison-styles.js?v=vice-cover-4';
+import { drawCoverImageTreatment } from './cyclone-comparison-styles.js?v=violet-grade-1';
 
 const WHITE = '#ffffff', MUTED = 'rgba(255,255,255,.65)';
 export const CLEAN_GLASS_APPEARANCE = Object.freeze({font:'cormorantGaramond',color:WHITE,accent:WHITE,ownerAccent:'#9fe8dc',coverFilter:'none',auraStrength:28,headingAlign:'left',cornerRadius:0});

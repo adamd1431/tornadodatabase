@@ -1,8 +1,8 @@
 import { graphicCanvasFont } from './graphic-fonts.js';
 import { fittedText, noteText } from './cyclone-clean-glass.js?v=photo-editorial-1';
-import { drawCoverImageTreatment } from './cyclone-comparison-styles.js?v=vice-cover-4';
+import { drawCoverImageTreatment } from './cyclone-comparison-styles.js?v=violet-grade-1';
 
-export const PHOTO_EDITORIAL_APPEARANCE = Object.freeze({font:'inter',color:'#ffffff',accent:'#ffffff',ownerAccent:'#a9e3dc',coverFilter:'aurora',coverFilterAmount:62,auraStrength:32,headingAlign:'left',cornerRadius:0});
+export const PHOTO_EDITORIAL_APPEARANCE = Object.freeze({font:'inter',color:'#ffffff',accent:'#ffffff',ownerAccent:'#c8baff',coverFilter:'violet',coverFilterAmount:84,auraStrength:68,headingAlign:'left',cornerRadius:0});
 const MUTED = 'rgba(255,255,255,.65)';
 
 export function photoEditorialLayout(state, width, height) {
@@ -25,13 +25,18 @@ function drawBackground(ctx,image,state,frame,width,height,imageFrame,layout) {
   ctx.fillStyle=base;ctx.fillRect(0,0,width,height);
   if(image){
     const crop=imageFrame(image.width,image.height,width,height,frame);
-    ctx.save();ctx.filter=`saturate(.95)${state.monochrome?' grayscale(1)':''}${state.enhance?' contrast(1.14) saturate(1.1)':''}`;
+    const violet=state.coverFilter==='violet',strength=state.coverFilterAmount/100;
+    ctx.save();ctx.filter=`${violet?`grayscale(${strength*.55}) contrast(1.14) saturate(1.15)`:'saturate(.95)'}${state.monochrome?' grayscale(1)':''}${state.enhance?' contrast(1.14) saturate(1.1)':''}`;
     ctx.drawImage(image,crop.x,crop.y,crop.width,crop.height);ctx.restore();
     if(state.coverFilter!=='none')drawCoverImageTreatment(ctx,state,width,height);
   }
-  const vignette=ctx.createRadialGradient(width*.5,height*.4,Math.min(width,height)*.19,width*.5,height*.4,Math.hypot(width,height)*.57);
-  vignette.addColorStop(0,'rgba(7,7,20,0)');vignette.addColorStop(.48,'rgba(7,7,20,0)');vignette.addColorStop(1,`rgba(7,7,20,${.28+state.auraStrength*.004})`);
-  ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);
+  const photoHeight=Math.max(1,layout.footer.y),depth=state.auraStrength/100;
+  ctx.save();ctx.translate(width*.52,photoHeight*.58);ctx.scale(width,photoHeight);
+  const vignette=ctx.createRadialGradient(0,0,.13,0,0,.68);
+  vignette.addColorStop(0,'rgba(5,4,18,0)');vignette.addColorStop(.20,'rgba(5,4,18,0)');
+  vignette.addColorStop(.50,`rgba(5,4,18,${.16+depth*.18})`);
+  vignette.addColorStop(.78,`rgba(5,4,18,${.62+depth*.34})`);vignette.addColorStop(1,'rgba(5,4,18,.96)');
+  ctx.fillStyle=vignette;ctx.fillRect(-.52,-.58,1,height/photoHeight);ctx.restore();
   const start=layout.footer.y-.085*width*layout.fit,shade=ctx.createLinearGradient(0,start,0,height);
   shade.addColorStop(0,'rgba(7,7,20,0)');shade.addColorStop(.28,'rgba(7,7,20,.65)');shade.addColorStop(.82,'rgba(7,7,20,.97)');shade.addColorStop(.96,'#070714');shade.addColorStop(1,'#070714');
   ctx.fillStyle=shade;ctx.fillRect(0,start,width,height-start);

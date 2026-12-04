@@ -8,7 +8,7 @@ function context(){
   const calls=[],stack=[],gradients=[];
   const ctx={font:'500 16px Arial',textAlign:'left',filter:'none',letterSpacing:'0px',fillStyle:'#fff',
     save(){stack.push({font:this.font,textAlign:this.textAlign,filter:this.filter,letterSpacing:this.letterSpacing,fillStyle:this.fillStyle});},restore(){Object.assign(this,stack.pop());},
-    clearRect(){},fillRect(){},beginPath(){},roundRect(){},clip(){},fill(){},stroke(){},moveTo(){},lineTo(){},
+    clearRect(){},fillRect(){},beginPath(){},roundRect(){},clip(){},fill(){},stroke(){},moveTo(){},lineTo(){},translate(){},scale(){},
     createLinearGradient(...coords){const stops=[];gradients.push({coords,stops});return {addColorStop(offset,color){stops.push([offset,color]);}};},
     createRadialGradient(...coords){const stops=[];gradients.push({coords,stops});return {addColorStop(offset,color){stops.push([offset,color]);}};},
     measureText(value){const size=Number(this.font.match(/([\d.]+)px/)?.[1]||16),width=String(value).length*(size*.55+parseFloat(this.letterSpacing||0));return {width,actualBoundingBoxLeft:size*.035,actualBoundingBoxRight:width+size*.035,actualBoundingBoxAscent:size*.75,actualBoundingBoxDescent:size*.20};},
@@ -65,7 +65,7 @@ test('the clean look has no panel or blurred photo copy; no-image fallback conce
 test('Photo editorial retains both estimates and dedicates the upper image to the cyclone',async()=>{
   const m=await model,image={width:1600,height:900};
   const state=m.normalizeGraphic({style:'photo-editorial',name:'Polo',identifier:'',subtitle:'Hurricane 17E / Eastern Pacific',officialWind:155,officialPressure:892,ownerWind:170,ownerPressure:889.5,note:''});
-  assert.equal(state.style,'photo-editorial');assert.equal(m.dualGraphicStyle(state.style),true);
+  assert.equal(state.style,'photo-editorial');assert.equal(m.dualGraphicStyle(state.style),true);assert.equal(state.coverFilter,'violet');
   const r=context();m.drawCycloneGraphic(r.ctx,image,state);
   const layout=m.photoEditorialLayout(state,1024,1024),words=r.calls.filter(c=>c.text).map(c=>c.text);
   for(const value of ['Polo','Official estimate','My estimate','178.4','195.6','892.0','889.5','155.0 kt','170.0 kt'])assert.ok(words.includes(value),value);

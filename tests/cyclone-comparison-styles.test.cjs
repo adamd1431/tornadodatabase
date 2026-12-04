@@ -88,10 +88,10 @@ test('cover filters tint only the photo and can be disabled or reduced to zero',
   assert.equal(m.normalizeGraphic({coverFilter:'invalid'}).coverFilter,'vice');
   assert.equal(m.normalizeGraphic({coverFilterAmount:250}).coverFilterAmount,100);
   assert.equal(m.normalizeGraphic({coverFilterAmount:-5}).coverFilterAmount,0);
-  for(const filter of ['vice','aurora','silver','none'])for(const amount of [0,45,100]){
+  for(const filter of ['vice','aurora','silver','violet','none'])for(const amount of [0,45,100]){
     const state=m.normalizeGraphic({style:'satellite-cover',coverFilter:filter,coverFilterAmount:amount});
     const {ctx,calls,stack}=drawingContext();drawCoverImageTreatment(ctx,state,1024,1024);
-    assert.deepEqual(calls.map(call=>call.composite),filter==='none'||amount===0?[]:['soft-light','color']);
+    assert.deepEqual(calls.map(call=>call.composite),filter==='none'||amount===0?[]:filter==='violet'?['multiply','soft-light']:['soft-light','color']);
     assert.equal(ctx.globalCompositeOperation,'source-over');assert.equal(stack.length,0);
     const render=drawingContext();m.drawCycloneGraphic(render.ctx,image,state);
     const photos=render.calls.filter(call=>call.image);assert.equal(photos.length,1);assert.equal(photos[0].image,image);
