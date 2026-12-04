@@ -72,7 +72,8 @@ test('Satellite Cover exports both independent estimates over the full-frame ori
     const photos=calls.filter(call=>call.image);assert.equal(photos.length,1);assert.ok(photos[0].width>=m.graphicDimensions(state).width);assert.ok(photos[0].height>=m.graphicDimensions(state).height);
     assert.match(m.graphicFilename(state),/satellite-cover/);
     const dims=m.graphicDimensions(state),layout=m.satelliteCoverLayout(dims.width,dims.height,135);
-    assert.ok(layout.titleY+108*layout.unit*1.35<layout.footerY);assert.ok(layout.note.y>dims.height*.4);
+    assert.ok(layout.titleY+112*layout.unit*1.35<layout.metadataY);
+    assert.ok(layout.metadataY+20*layout.unit<layout.footerY);assert.ok(layout.note.y>dims.height*.4);
   }
   const {ctx,calls}=drawingContext();m.drawCycloneGraphic(ctx,image,{style:'satellite-cover',officialWind:155,officialPressure:900,ownerWind:'',ownerPressure:'',note:''});
   assert.equal(calls.filter(call=>call.value==='—').length,2);
@@ -84,10 +85,10 @@ test('Satellite Cover exports both independent estimates over the full-frame ori
 
 test('cover filters tint only the photo and can be disabled or reduced to zero',async()=>{
   const m=await model,{drawCoverImageTreatment}=await styles,image={width:1024,height:1024};
-  assert.equal(m.normalizeGraphic({coverFilter:'invalid'}).coverFilter,'aurora');
+  assert.equal(m.normalizeGraphic({coverFilter:'invalid'}).coverFilter,'vice');
   assert.equal(m.normalizeGraphic({coverFilterAmount:250}).coverFilterAmount,100);
   assert.equal(m.normalizeGraphic({coverFilterAmount:-5}).coverFilterAmount,0);
-  for(const filter of ['aurora','silver','none'])for(const amount of [0,45,100]){
+  for(const filter of ['vice','aurora','silver','none'])for(const amount of [0,45,100]){
     const state=m.normalizeGraphic({style:'satellite-cover',coverFilter:filter,coverFilterAmount:amount});
     const {ctx,calls,stack}=drawingContext();drawCoverImageTreatment(ctx,state,1024,1024);
     assert.deepEqual(calls.map(call=>call.composite),filter==='none'||amount===0?[]:['soft-light','color']);

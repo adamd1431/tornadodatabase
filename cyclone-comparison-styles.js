@@ -163,16 +163,16 @@ export function drawComparisonSlide(ctx, image, state, frame, inset, {width, hei
 }
 
 export function satelliteCoverLayout(width, height, textScale = 100) {
-  const unit = Math.min(width / 1024, height / 850), margin = 48 * unit;
-  const footerY = height - 222 * unit, titleY = footerY - (125 + Math.max(0, 108 * (textScale / 100 - 1))) * unit;
-  return {unit, margin, footerY, titleY, metadataY: titleY - 28 * unit, note: {x: margin, y: titleY - 100 * unit, width: width - margin * 2, height: 56 * unit}};
+  const unit = Math.min(width / 1024, height / 850), margin = 56 * unit;
+  const footerY = height - 216 * unit, titleY = footerY - (50 + 112 * textScale / 100) * unit;
+  return {unit, margin, footerY, titleY, metadataY: footerY - 34 * unit, note: {x: margin, y: titleY - 84 * unit, width: width - margin * 2, height: 52 * unit}};
 }
 
 export function drawCoverImageTreatment(ctx, state, width, height) {
   const strength = state.coverFilterAmount / 100;
   if (state.coverFilter === 'none' || strength === 0) return;
   ctx.save(); ctx.filter = 'none';
-  const colors = state.coverFilter === 'silver' ? ['#97c9e7', '#588bae', '#afc0e2'] : ['#45a4b4', '#6877bd', '#bd7aaf'];
+  const colors = state.coverFilter === 'silver' ? ['#97c9e7', '#588bae', '#afc0e2'] : state.coverFilter === 'vice' ? ['#78dddc', '#9367c8', '#ff8bb6'] : ['#45a4b4', '#6877bd', '#bd7aaf'];
   const light = ctx.createLinearGradient(0, 0, width, height);
   colors.forEach((color, index) => light.addColorStop(index / 2, rgba(color, strength * .8)));
   ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = light; ctx.fillRect(0, 0, width, height);
@@ -183,43 +183,63 @@ export function drawCoverImageTreatment(ctx, state, width, height) {
   ctx.restore();
 }
 
+function drawCoverEdgeShading(ctx, state, width, height) {
+  const depth = state.auraStrength / 100;
+  ctx.save();
+  const sides = ctx.createLinearGradient(0, 0, width, 0);
+  sides.addColorStop(0, rgba('#180d29', .52 + depth * .35));
+  sides.addColorStop(.28, rgba('#180d29', 0));
+  sides.addColorStop(.72, rgba('#180d29', 0));
+  sides.addColorStop(1, rgba('#180d29', .52 + depth * .35));
+  ctx.fillStyle = sides; ctx.fillRect(0, 0, width, height);
+  const vertical = ctx.createLinearGradient(0, 0, 0, height);
+  vertical.addColorStop(0, rgba('#180d29', .45 + depth * .35));
+  vertical.addColorStop(.32, rgba('#180d29', 0));
+  vertical.addColorStop(.53, rgba('#180d29', 0));
+  vertical.addColorStop(.78, rgba('#110b20', .48 + depth * .25));
+  vertical.addColorStop(1, rgba('#110b20', .96));
+  ctx.fillStyle = vertical; ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
 export function drawSatelliteCover(ctx, image, state, frame, inset, {width, height, sections, imageFrame, insetFrame}) {
   const {unit: u, margin, footerY, titleY, metadataY, note} = satelliteCoverLayout(width, height, state.textScale), contentWidth = width - margin * 2;
-  const accent = state.accent;
-  ctx.save(); ctx.fillStyle = '#07111b'; ctx.fillRect(0, 0, width, height);
+  ctx.save(); ctx.fillStyle = '#180d29'; ctx.fillRect(0, 0, width, height);
   drawPhoto(ctx, image, state, frame, {x: 0, y: 0, width, height, radius: 0}, false, imageFrame);
   if (image) drawCoverImageTreatment(ctx, state, width, height);
-  const shade = ctx.createLinearGradient(0, height * .40, 0, height);
-  shade.addColorStop(0, 'rgba(3,10,18,0)'); shade.addColorStop(.38, 'rgba(3,10,18,.12)'); shade.addColorStop(.72, `rgba(3,10,18,${.53 + state.auraStrength / 500 + state.backdrop / 400})`); shade.addColorStop(1, 'rgba(3,10,18,.97)');
-  ctx.fillStyle = shade; ctx.fillRect(0, 0, width, height);
+  drawCoverEdgeShading(ctx, state, width, height);
   if (image && inset && insetFrame) {
     drawPhoto(ctx, inset, state, {}, insetFrame, false, imageFrame);
     ctx.strokeStyle = rgba(state.color, .8); ctx.lineWidth = 2 * u; rounded(ctx, insetFrame, 8 * u); ctx.stroke();
   }
   if (state.showCounter) text(ctx, `PEAK ${state.peak} / ${state.total}`, width - margin, 47 * u, 13 * u, width * .3, {align: 'right', face: '600', color: state.color});
   if (state.shadow) {ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 5 * u; ctx.shadowOffsetY = 2 * u;}
-  text(ctx, [state.year, state.identifier || state.subtitle].filter(Boolean).join('  /  '), margin, metadataY, 13 * u * state.subtitleScale / 100, contentWidth, {face: '500', color: rgba(state.color, .8)});
-  text(ctx, (state.name || 'Storm').toUpperCase(), margin - 3 * u, titleY, 108 * u * state.textScale / 100, contentWidth, {font: state.font, face: 'italic 800', color: state.color});
+  const titleColor = ctx.createLinearGradient(0, titleY, 0, titleY + 112 * u * state.textScale / 100);
+  titleColor.addColorStop(0, state.color); titleColor.addColorStop(.42, state.color); titleColor.addColorStop(1, state.ownerAccent);
+  text(ctx, (state.name || 'Storm').toUpperCase(), margin - 3 * u, titleY, 112 * u * state.textScale / 100, contentWidth, {font: state.font, face: 'italic 800', color: titleColor});
+  text(ctx, [state.year, state.identifier || state.subtitle].filter(Boolean).join('  ·  '), margin, metadataY, 13 * u * state.subtitleScale / 100, contentWidth, {face: '500', color: rgba(state.color, .72)});
   if (state.note) {
-    let size = 16 * u * state.noteScale / 100;
+    let size = 14 * u * state.noteScale / 100;
     const wrap = () => {ctx.font = graphicCanvasFont('inter', size, '500'); const lines = []; let line = ''; for (const word of state.note.split(/\s+/)) { if (line && ctx.measureText(`${line} ${word}`).width > note.width) {lines.push(line); line = word;} else line = line ? `${line} ${word}` : word;} if (line) lines.push(line); return lines;};
     let lines = wrap(); while (lines.length * size * 1.25 > note.height && size > 10 * u) {size -= u; lines = wrap();}
     lines.forEach((line, i) => text(ctx, line, note.x, note.y + i * size * 1.25, size, note.width, {face: '500', color: rgba(state.color, .9)}));
   }
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = rgba(state.color, .22); ctx.lineWidth = u; ctx.beginPath(); ctx.moveTo(margin, footerY); ctx.lineTo(width - margin, footerY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(width / 2, footerY + 26 * u); ctx.lineTo(width / 2, height - 48 * u); ctx.stroke();
+  const rule = ctx.createLinearGradient(margin, 0, width - margin, 0);
+  rule.addColorStop(0, rgba(state.accent, .65)); rule.addColorStop(.5, 'rgba(179,137,222,.22)'); rule.addColorStop(1, rgba(state.ownerAccent, .65));
+  ctx.strokeStyle = rule; ctx.lineWidth = u; ctx.beginPath(); ctx.moveTo(margin, footerY); ctx.lineTo(width - margin, footerY); ctx.stroke();
+  ctx.strokeStyle = rgba(state.color, .16); ctx.beginPath(); ctx.moveTo(width / 2, footerY + 26 * u); ctx.lineTo(width / 2, height - 48 * u); ctx.stroke();
   const panelWidth = (contentWidth - 64 * u) / 2;
   sections.forEach((section, index) => {
     const left = margin + index * (panelWidth + 64 * u), color = index ? state.ownerAccent : state.accent;
     const column = (panelWidth - 26 * u) / 2, right = left + column + 26 * u;
-    text(ctx, index ? 'MY ESTIMATE' : 'OFFICIAL ESTIMATE', left, footerY + 28 * u, 14 * u, panelWidth, {face: '600', color});
-    text(ctx, 'WIND', left, footerY + 66 * u, 11 * u, column, {face: '500', color: rgba(state.color, .58)});
-    text(ctx, 'PRESSURE', right, footerY + 66 * u, 11 * u, column, {face: '500', color: rgba(state.color, .58)});
-    metric(ctx, section.wind ? section.wind.mph.toFixed(1) : '—', 'mph', left, footerY + 87 * u, column, 51 * u, state, state.color, u, '700');
-    metric(ctx, section.pressure === null ? '—' : section.pressure.toFixed(1), state.pressureUnit, right, footerY + 87 * u, column, 51 * u, state, state.color, u, '700');
-    text(ctx, section.wind ? `${section.wind.knots.toFixed(1)} kt` : 'Not provided', left, footerY + 148 * u, 12 * u, column, {color: rgba(state.color, .58)});
-    if (section.pressure === null) text(ctx, 'Not provided', right, footerY + 148 * u, 12 * u, column, {color: rgba(state.color, .58)});
+    text(ctx, index ? 'MY ESTIMATE' : 'OFFICIAL ESTIMATE', left, footerY + 26 * u, 15 * u, panelWidth, {face: '600', color});
+    text(ctx, 'WIND', left, footerY + 63 * u, 11 * u, column, {face: '500', color: rgba(state.color, .58)});
+    text(ctx, 'PRESSURE', right, footerY + 63 * u, 11 * u, column, {face: '500', color: rgba(state.color, .58)});
+    metric(ctx, section.wind ? section.wind.mph.toFixed(1) : '—', 'mph', left, footerY + 84 * u, column, 54 * u, state, index ? color : state.color, u, '700');
+    metric(ctx, section.pressure === null ? '—' : section.pressure.toFixed(1), state.pressureUnit, right, footerY + 84 * u, column, 54 * u, state, index ? color : state.color, u, '700');
+    text(ctx, section.wind ? `${section.wind.knots.toFixed(1)} kt` : 'Not provided', left, footerY + 145 * u, 12 * u, column, {color: rgba(state.color, .58)});
+    if (section.pressure === null) text(ctx, 'Not provided', right, footerY + 145 * u, 12 * u, column, {color: rgba(state.color, .58)});
   });
   ctx.restore();
 }
