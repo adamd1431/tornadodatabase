@@ -17,12 +17,12 @@
           <div class="confidence-heading"><label for="upperConfidence">Upper-bound confidence</label><div class="score"><input id="upperConfidence" name="upperConfidence" type="number" min="0" max="100" step="any" value="50" required inputmode="decimal"><span>%</span></div></div>
           <input id="upperSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Upper confidence slider">
         </div>
-        <div class="curve-control"><label for="confidenceCurve">Confidence curve</label><select id="confidenceCurve" name="confidenceCurve"><option value="smooth">Smooth S-curve · nonlinear</option><option value="linear">Straight line · original</option></select></div>
-        <p class="hint">0% uses the lower bound, 50% gives the midpoint, and 100% uses the upper bound. The smooth curve changes gently near the bounds and more quickly around the midpoint.</p>
+        <div class="curve-control"><label for="confidenceCurve">Confidence curve</label><select id="confidenceCurve" name="confidenceCurve"><option value="upward">Upward curve · starts slow, finishes steep</option><option value="smooth">Smooth S-curve</option><option value="linear">Straight line · original</option></select></div>
+        <p class="hint" id="curveHint">The upward curve starts slowly and gets steeper toward 100%.</p>
         <button type="reset">Reset</button>
       </form>
       <section class="result" aria-labelledby="resultHeading"><p id="resultHeading" class="eyebrow">Weighted wind estimate</p>
-        <div class="wind"><output id="estimate" aria-live="polite">225.0</output><span>mph</span></div>
+        <div class="wind"><output id="estimate" aria-live="polite">212.5</output><span>mph</span></div>
         <p id="error" role="status" aria-live="polite" hidden></p>
         <div id="resultDetails"><div class="range" role="img" id="rangeGraphic" aria-label="Estimate within your bounds"><div id="rangeMarker"></div></div><div class="range-labels"><span id="lowerLabel"></span><span id="upperLabel"></span></div>
           <figure class="confidence-chart"><figcaption>Confidence → wind estimate <span>Wind · mph</span></figcaption><div class="chart-row"><div class="y-ticks" aria-hidden="true"><span id="chartHigh"></span><span id="chartMid"></span><span id="chartLow"></span></div><svg id="confidenceGraph" class="curve-plot" viewBox="0 0 360 200" preserveAspectRatio="none" role="img" aria-label="Confidence curve"><path class="chart-grid" d="M0 0H360M0 100H360M0 200H360M0 0V200M180 0V200M360 0V200"/><path id="linearReference" class="linear-reference" d="M0 200L360 0"/><path id="confidencePath" class="confidence-path"/><path id="confidenceGuide" class="confidence-guide"/><circle id="confidencePoint" class="confidence-point" r="5"/></svg></div><div class="x-ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div><p class="chart-axis">Upper-bound confidence</p><p class="chart-caption" id="chartCaption"></p></figure>
@@ -33,5 +33,5 @@
         <p class="hint">This combines your judgment about two wind values. It is not a physical wind model or a statistical confidence interval.</p>
       </section>
     </div>
-  </main><script type="module" src="tornado-bounds.js?v=3"></script>
+  </main><script type="module" src="tornado-bounds.js?v=4"></script>
 </body></html>
