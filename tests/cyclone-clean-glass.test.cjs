@@ -61,3 +61,27 @@ test('the clean look has no panel or blurred photo copy; no-image fallback conce
     assert.ok(r.gradients.some(g=>g.stops.at(-1)?.[1]==='#080610'&&g.coords[3]===1024));
   }
 });
+
+test('Photo editorial retains both estimates and dedicates the upper image to the cyclone',async()=>{
+  const m=await model,image={width:1600,height:900};
+  const state=m.normalizeGraphic({style:'photo-editorial',name:'Polo',identifier:'',subtitle:'Hurricane 17E / Eastern Pacific',officialWind:155,officialPressure:892,ownerWind:170,ownerPressure:889.5,note:''});
+  assert.equal(state.style,'photo-editorial');assert.equal(m.dualGraphicStyle(state.style),true);
+  const r=context();m.drawCycloneGraphic(r.ctx,image,state);
+  const layout=m.photoEditorialLayout(state,1024,1024),words=r.calls.filter(c=>c.text).map(c=>c.text);
+  for(const value of ['Polo','Official estimate','My estimate','178.4','195.6','892.0','889.5','155.0 kt','170.0 kt'])assert.ok(words.includes(value),value);
+  assert.ok(layout.footer.y>1024*.72);
+  assert.equal(r.calls.filter(c=>c.image).length,1);assert.equal(r.stack.length,0);
+  assert.match(m.graphicFilename(state),/photo-editorial/);
+});
+
+test('compact editorial typography stays in bounds for every format, font, and long names',async()=>{
+  const m=await model;
+  for(const font of Object.keys(m.GRAPHIC_FONTS))for(const aspect of ['1:1','16:9','9:16','2.39:1'])for(const name of ['Polo','Very long tropical cyclone name with mixed Case and italic overhangs'])for(const textScale of [100,135]){
+    const state=m.normalizeGraphic({style:'photo-editorial',font,aspect,name,textScale,officialPressure:1000.4,ownerWind:170,ownerPressure:'',note:''});
+    const size=m.graphicDimensions(state),layout=m.photoEditorialLayout(state,size.width,size.height),r=context();m.drawCycloneGraphic(r.ctx,null,state);
+    for(const c of r.calls.filter(c=>c.text)){
+      assert.ok(c.left>=layout.margin-.01&&c.right<=size.width-layout.margin+.01,`${font}/${aspect}/${textScale}/${name}: ${c.text} horizontal`);
+      assert.ok(c.top>=layout.margin-.01&&c.bottom<=size.height-layout.margin+.01,`${font}/${aspect}/${textScale}/${name}: ${c.text} vertical`);
+    }
+  }
+});

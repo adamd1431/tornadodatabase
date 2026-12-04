@@ -24,7 +24,7 @@ export function cleanGlassLayout(state, width, height) {
 }
 
 // Fit ink bounds as well as advance width, including italic overhangs.
-function fittedText(ctx, value, box, {font = 'inter', face = '500', size, color = MUTED, align = 'left', baseline, tracking = 0} = {}) {
+export function fittedText(ctx, value, box, {font = 'inter', face = '500', size, color = MUTED, align = 'left', baseline, tracking = 0} = {}) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   let metrics, ascent, descent, left, right;
   const measure = () => {
@@ -68,7 +68,7 @@ function background(ctx, image, state, frame, width, height, imageFrame) {
   ctx.fillStyle = shade; ctx.fillRect(0, shadeTop, width, height - shadeTop);
 }
 
-function noteText(ctx, state, box, size) {
+export function noteText(ctx, state, box, size) {
   if (!state.note) return;
   ctx.save(); ctx.font = graphicCanvasFont('inter', size, '500'); ctx.letterSpacing = '0px';
   let line = ''; const lines = [];

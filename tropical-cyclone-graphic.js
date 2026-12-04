@@ -2,12 +2,14 @@ import { GRAPHIC_FONTS, canonicalGraphicFont, graphicCanvasFont } from './graphi
 import {parseCycloneYear,cycloneYear} from './cyclones.js';
 import { comparisonGraphicStyle, comparisonSlideLayout, drawComparisonSlide, drawSatelliteCover } from './cyclone-comparison-styles.js?v=vice-cover-4';
 export { comparisonGraphicStyle, comparisonSlideLayout, satelliteCoverLayout } from './cyclone-comparison-styles.js?v=vice-cover-4';
-import { drawCleanGlass, cleanGlassLayout, CLEAN_GLASS_APPEARANCE } from './cyclone-clean-glass.js?v=clean-glass-1';
-export { cleanGlassLayout, CLEAN_GLASS_APPEARANCE } from './cyclone-clean-glass.js?v=clean-glass-1';
+import { drawCleanGlass, cleanGlassLayout, CLEAN_GLASS_APPEARANCE } from './cyclone-clean-glass.js?v=photo-editorial-1';
+import { drawPhotoEditorial, photoEditorialLayout, PHOTO_EDITORIAL_APPEARANCE } from './cyclone-photo-editorial.js?v=photo-editorial-1';
+export { photoEditorialLayout, PHOTO_EDITORIAL_APPEARANCE } from './cyclone-photo-editorial.js?v=photo-editorial-1';
+export { cleanGlassLayout, CLEAN_GLASS_APPEARANCE } from './cyclone-clean-glass.js?v=photo-editorial-1';
 export { GRAPHIC_FONTS } from './graphic-fonts.js';
 export const DEFAULT_GRAPHIC = Object.freeze({ name:'POLO',identifier:'EP172026',wind:155,pressure:900,peak:3,total:3,showCounter:false,note:'→ third-lowest pressure for an EPac system!',heading:'PEAK INTENSITY:',aspect:'1:1',ratioWidth:1,ratioHeight:1,width:1024,font:'inter',color:'#ffffff',rounding:.1,pressureUnit:'mb',textScale:100,subtitleScale:135,noteScale:170,insetSize:32,insetWidth:285,insetHeight:180,insetRight:null,insetBottom:null,backdrop:25,topShadow:14,bottomShadow:14,shadow:true,style:'aura',accent:'#b13c97',auraStrength:17,estimateSource:'official',texture:54,year:'2026',officialWind:155,officialPressure:900,ownerWind:null,ownerPressure:null,topLeftBadge:'rank',rank:20,subtitle:'',monochrome:false,enhance:false,headingAlign:'center',outline:'none',outlineColor:'#ffffff',cornerRadius:null,headingGlow:false,backgroundColor:'#08262b',ownerAccent:'#ffc58f',backgroundMode:'solid',coverFilter:'vice',coverFilterAmount:58 });
 export const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
-export const dualGraphicStyle = style => ['aura','new-aura','aesthetic','aesthetic2','satellite-cover','clean-glass'].includes(style) || comparisonGraphicStyle(style);
+export const dualGraphicStyle = style => ['aura','new-aura','aesthetic','aesthetic2','satellite-cover','clean-glass','photo-editorial'].includes(style) || comparisonGraphicStyle(style);
 const number = (value,min,max,fallback) => value !== '' && Number.isFinite(Number(value)) ? clamp(Number(value),min,max) : fallback;
 const text = (value,limit) => String(value ?? '').trim().slice(0,limit);
 const optionalNumber=(value,fallback,min,max)=>{const resolved=value===undefined?fallback:value;return resolved===null||resolved===''?null:number(resolved,min,max,null);};
@@ -20,12 +22,12 @@ function normalizedAspect(value,fallback) {
 }
 function graphicYear(value){try{return cycloneYear(parseCycloneYear(value));}catch{return '';}}
 export function normalizeGraphic(input = {}) {
-  const d=input.style==='clean-glass'?{...DEFAULT_GRAPHIC,...CLEAN_GLASS_APPEARANCE}:DEFAULT_GRAPHIC;
-  return {name:text(input.name ?? d.name,80),identifier:text(input.identifier ?? d.identifier,30),wind:number(input.wind,0,500,d.wind),pressure:number(input.pressure,.1,2000,d.pressure),peak:Math.round(number(input.peak,1,99,d.peak)),total:Math.round(number(input.total,1,99,d.total)),showCounter:input.showCounter ?? d.showCounter,note:text(input.note ?? d.note,280),heading:text(input.heading ?? d.heading,60),aspect:normalizedAspect(input.aspect,d.aspect),ratioWidth:positiveNumber(input.ratioWidth,d.ratioWidth),ratioHeight:positiveNumber(input.ratioHeight,d.ratioHeight),width:[1024,2048,3072].includes(Number(input.width))?Number(input.width):d.width,font:Object.hasOwn(GRAPHIC_FONTS,canonicalGraphicFont(input.font))?canonicalGraphicFont(input.font):d.font,color:/^#[\da-f]{6}$/i.test(input.color)?input.color:d.color,rounding:d.rounding,pressureUnit:input.pressureUnit==='hPa'?'hPa':'mb',textScale:number(input.textScale,75,135,d.textScale),subtitleScale:number(input.subtitleScale,50,250,d.subtitleScale),noteScale:number(input.noteScale,50,250,d.noteScale),insetSize:number(input.insetSize,15,45,d.insetSize),insetWidth:optionalPixel(input.insetWidth,d.insetWidth,1),insetHeight:optionalPixel(input.insetHeight,d.insetHeight,1),insetRight:optionalPixel(input.insetRight,d.insetRight,0),insetBottom:optionalPixel(input.insetBottom,d.insetBottom,0),backdrop:number(input.backdrop,0,80,d.backdrop),topShadow:number(input.topShadow,0,100,d.topShadow),bottomShadow:number(input.bottomShadow,0,100,d.bottomShadow),shadow:input.shadow ?? d.shadow,style:['aura','new-aura','aesthetic','aesthetic2','old-aura','classic','ocean-glass','atlas','satellite-cover','clean-glass'].includes(input.style)?input.style:d.style,accent:/^#[\da-f]{6}$/i.test(input.accent)?input.accent:d.accent,auraStrength:number(input.auraStrength,0,100,d.auraStrength),estimateSource:input.estimateSource==='owner'?'owner':'official',windMissing:input.windMissing??input.wind==='',pressureMissing:input.pressureMissing??input.pressure==='',texture:number(input.texture,0,100,d.texture),year:graphicYear(input.year??d.year),officialWind:optionalNumber(input.officialWind,d.officialWind,0,500),officialPressure:optionalNumber(input.officialPressure,d.officialPressure,.1,2000),ownerWind:optionalNumber(input.ownerWind,d.ownerWind,0,500),ownerPressure:optionalNumber(input.ownerPressure,d.ownerPressure,.1,2000),topLeftBadge:['estimates','rank','hidden'].includes(input.topLeftBadge)?input.topLeftBadge:d.topLeftBadge,rank:Math.round(number(input.rank,1,99999,d.rank)),subtitle:text(input.subtitle??d.subtitle,163),monochrome:input.monochrome??d.monochrome,enhance:input.enhance??d.enhance,headingAlign:['left','center','right'].includes(input.headingAlign)?input.headingAlign:d.headingAlign,outline:['none','aura','silver','custom'].includes(input.outline)?input.outline:d.outline,outlineColor:/^#[\da-f]{6}$/i.test(input.outlineColor)?input.outlineColor:d.outlineColor,cornerRadius:optionalNumber(input.cornerRadius,d.cornerRadius,0,100),headingGlow:input.headingGlow??d.headingGlow,backgroundColor:/^#[\da-f]{6}$/i.test(input.backgroundColor)?input.backgroundColor:'#08262b',ownerAccent:/^#[\da-f]{6}$/i.test(input.ownerAccent)?input.ownerAccent:d.ownerAccent,backgroundMode:input.backgroundMode==='photo'?'photo':'solid',coverFilter:['vice','aurora','silver','none'].includes(input.coverFilter)?input.coverFilter:d.coverFilter,coverFilterAmount:number(input.coverFilterAmount,0,100,d.coverFilterAmount)};
+  const d=input.style==='clean-glass'?{...DEFAULT_GRAPHIC,...CLEAN_GLASS_APPEARANCE}:input.style==='photo-editorial'?{...DEFAULT_GRAPHIC,...PHOTO_EDITORIAL_APPEARANCE}:DEFAULT_GRAPHIC;
+  return {name:text(input.name ?? d.name,80),identifier:text(input.identifier ?? d.identifier,30),wind:number(input.wind,0,500,d.wind),pressure:number(input.pressure,.1,2000,d.pressure),peak:Math.round(number(input.peak,1,99,d.peak)),total:Math.round(number(input.total,1,99,d.total)),showCounter:input.showCounter ?? d.showCounter,note:text(input.note ?? d.note,280),heading:text(input.heading ?? d.heading,60),aspect:normalizedAspect(input.aspect,d.aspect),ratioWidth:positiveNumber(input.ratioWidth,d.ratioWidth),ratioHeight:positiveNumber(input.ratioHeight,d.ratioHeight),width:[1024,2048,3072].includes(Number(input.width))?Number(input.width):d.width,font:Object.hasOwn(GRAPHIC_FONTS,canonicalGraphicFont(input.font))?canonicalGraphicFont(input.font):d.font,color:/^#[\da-f]{6}$/i.test(input.color)?input.color:d.color,rounding:d.rounding,pressureUnit:input.pressureUnit==='hPa'?'hPa':'mb',textScale:number(input.textScale,75,135,d.textScale),subtitleScale:number(input.subtitleScale,50,250,d.subtitleScale),noteScale:number(input.noteScale,50,250,d.noteScale),insetSize:number(input.insetSize,15,45,d.insetSize),insetWidth:optionalPixel(input.insetWidth,d.insetWidth,1),insetHeight:optionalPixel(input.insetHeight,d.insetHeight,1),insetRight:optionalPixel(input.insetRight,d.insetRight,0),insetBottom:optionalPixel(input.insetBottom,d.insetBottom,0),backdrop:number(input.backdrop,0,80,d.backdrop),topShadow:number(input.topShadow,0,100,d.topShadow),bottomShadow:number(input.bottomShadow,0,100,d.bottomShadow),shadow:input.shadow ?? d.shadow,style:['aura','new-aura','aesthetic','aesthetic2','old-aura','classic','ocean-glass','atlas','satellite-cover','clean-glass','photo-editorial'].includes(input.style)?input.style:d.style,accent:/^#[\da-f]{6}$/i.test(input.accent)?input.accent:d.accent,auraStrength:number(input.auraStrength,0,100,d.auraStrength),estimateSource:input.estimateSource==='owner'?'owner':'official',windMissing:input.windMissing??input.wind==='',pressureMissing:input.pressureMissing??input.pressure==='',texture:number(input.texture,0,100,d.texture),year:graphicYear(input.year??d.year),officialWind:optionalNumber(input.officialWind,d.officialWind,0,500),officialPressure:optionalNumber(input.officialPressure,d.officialPressure,.1,2000),ownerWind:optionalNumber(input.ownerWind,d.ownerWind,0,500),ownerPressure:optionalNumber(input.ownerPressure,d.ownerPressure,.1,2000),topLeftBadge:['estimates','rank','hidden'].includes(input.topLeftBadge)?input.topLeftBadge:d.topLeftBadge,rank:Math.round(number(input.rank,1,99999,d.rank)),subtitle:text(input.subtitle??d.subtitle,163),monochrome:input.monochrome??d.monochrome,enhance:input.enhance??d.enhance,headingAlign:['left','center','right'].includes(input.headingAlign)?input.headingAlign:d.headingAlign,outline:['none','aura','silver','custom'].includes(input.outline)?input.outline:d.outline,outlineColor:/^#[\da-f]{6}$/i.test(input.outlineColor)?input.outlineColor:d.outlineColor,cornerRadius:optionalNumber(input.cornerRadius,d.cornerRadius,0,100),headingGlow:input.headingGlow??d.headingGlow,backgroundColor:/^#[\da-f]{6}$/i.test(input.backgroundColor)?input.backgroundColor:'#08262b',ownerAccent:/^#[\da-f]{6}$/i.test(input.ownerAccent)?input.ownerAccent:d.ownerAccent,backgroundMode:input.backgroundMode==='photo'?'photo':'solid',coverFilter:['vice','aurora','silver','none'].includes(input.coverFilter)?input.coverFilter:d.coverFilter,coverFilterAmount:number(input.coverFilterAmount,0,100,d.coverFilterAmount)};
 }
 export function graphicCornerRadius(input) {
   const state=normalizeGraphic(input);
-  return ['satellite-cover','clean-glass'].includes(state.style)?0:dualGraphicStyle(state.style)?state.cornerRadius??(state.style==='aura'?32:28):0;
+  return ['satellite-cover','clean-glass','photo-editorial'].includes(state.style)?0:dualGraphicStyle(state.style)?state.cornerRadius??(state.style==='aura'?32:28):0;
 }
 export function graphicDimensions(state) {
   const s=normalizeGraphic(state),[w,h]=s.aspect==='custom'?[s.ratioWidth,s.ratioHeight]:s.aspect.split(':').map(Number);
@@ -58,7 +60,7 @@ export function graphicEstimateSections(input) {
 }
 export function graphicTopLeftBadge(input) {
   const s=normalizeGraphic(input);
-  if(!dualGraphicStyle(s.style)||['satellite-cover','clean-glass'].includes(s.style)||s.topLeftBadge==='hidden')return '';
+  if(!dualGraphicStyle(s.style)||['satellite-cover','clean-glass','photo-editorial'].includes(s.style)||s.topLeftBadge==='hidden')return '';
   return s.topLeftBadge==='rank'?`[#${s.rank}]`:'OFFICIAL + MY ESTIMATE';
 }
 function stormTitle(state) {
@@ -101,8 +103,8 @@ export function graphicInsetFrame(image,inset,input,frame={},ctx) {
   const left=Math.max(area.x+area.width*insetPadding,area.x+crop.x),top=Math.max(area.y+area.height*insetPadding,area.y+crop.y);
   const right=Math.min(area.x+area.width*(1-insetPadding),area.x+crop.x+crop.width),imageBottom=Math.min(area.y+area.height*(1-insetPadding),area.y+crop.y+crop.height);
   const photoWidth=right-left,photoHeight=imageBottom-top,padding=Math.min(16*scale,photoWidth*.025,photoHeight*.04);
-  if(state.style==='clean-glass'){
-    const layout=cleanGlassLayout(state,width,height),limit=Math.max(top+1,Math.min(imageBottom,(state.note?layout.note.y:layout.title.y)-.02*width));
+  if(['clean-glass','photo-editorial'].includes(state.style)){
+    const layout=state.style==='clean-glass'?cleanGlassLayout(state,width,height):photoEditorialLayout(state,width,height),limit=Math.max(top+1,Math.min(imageBottom,(state.note?layout.note.y:layout.title.y)-.02*width));
     const desiredWidth=state.insetWidth??(state.insetHeight===null?width*.28:state.insetHeight*inset.width/inset.height);
     const desiredHeight=state.insetHeight??desiredWidth*inset.height/inset.width;
     const shrink=Math.min(1,photoWidth/desiredWidth,Math.max(1,limit-top-padding)/desiredHeight);
@@ -149,7 +151,7 @@ function drawInsetImage(ctx,image,inset,state,frame,width,height) {
 
 export function graphicFilename(input) {
   const s=normalizeGraphic(input),stem=(s.name||'tropical-cyclone').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
-  return `${stem||'tropical-cyclone'}${comparisonGraphicStyle(s.style)||['satellite-cover','clean-glass'].includes(s.style)?'-'+s.style:''}${s.identifier?'-'+s.identifier.toLowerCase().replace(/[^a-z0-9-]/g,''):''}-peak-${s.peak}.png`;
+  return `${stem||'tropical-cyclone'}${comparisonGraphicStyle(s.style)||['satellite-cover','clean-glass','photo-editorial'].includes(s.style)?'-'+s.style:''}${s.identifier?'-'+s.identifier.toLowerCase().replace(/[^a-z0-9-]/g,''):''}-peak-${s.peak}.png`;
 }
 export function shortStormName(value) { return String(value||'').replace(/^(?:(?:super\s+)?typhoon|hurricane|(?:severe\s+)?tropical\s+(?:cyclone|storm|depression)|cyclone)\s+/i,'').replace(/\s*\([^)]*\)/g,'').trim(); }
 
@@ -687,6 +689,10 @@ function enhancePhotoLighting(ctx,state,rect) {
 export function drawCycloneGraphic(ctx,image,input,frame={},insetImage=null) {
   const state=normalizeGraphic(input),{width,height}=graphicDimensions(state),labels=graphicLabels(state);
   ctx.save();ctx.clearRect(0,0,width,height);
+  if(state.style==='photo-editorial'){
+    drawPhotoEditorial(ctx,image,state,frame,insetImage,{width,height,sections:graphicEstimateSections(state),imageFrame,insetFrame:graphicInsetFrame(image,insetImage,state,frame,ctx)});
+    ctx.restore();return {width,height,labels};
+  }
   if(state.style==='clean-glass'){
     drawCleanGlass(ctx,image,state,frame,insetImage,{width,height,sections:graphicEstimateSections(state),imageFrame,insetFrame:graphicInsetFrame(image,insetImage,state,frame,ctx)});
     ctx.restore();return {width,height,labels};
