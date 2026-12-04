@@ -45,7 +45,7 @@ function cloudLayer(image,state,frame,width,height,imageFrame,layout){
   ctx.globalCompositeOperation='destination-in';ctx.fillStyle=fade;ctx.fillRect(-.52,-.58,1,height/photoHeight);ctx.restore();
   const effectWidth=Math.min(768,width),effectHeight=Math.max(1,Math.round(height*effectWidth/width)),glow=surface(effectWidth,effectHeight);
   const glowCtx=glow.getContext('2d',{willReadFrequently:true});glowCtx.drawImage(photo,0,0,effectWidth,effectHeight);
-  const rays=glowCtx.getImageData(0,0,effectWidth,effectHeight),source=new Uint8ClampedArray(rays.data),colors=[[69,62,192],[135,75,178],[170,85,169],[197,161,107],[58,187,194],[70,130,180],[158,80,168],[91,66,192],[69,62,192]];
+  const rays=glowCtx.getImageData(0,0,effectWidth,effectHeight),source=new Uint8ClampedArray(rays.data),colors=[[112,45,224],[174,53,221],[234,78,179],[209,162,95],[177,58,218],[111,60,210],[226,69,160],[139,48,225],[112,45,224]];
   for(let y=0;y<effectHeight;y++)for(let x=0;x<effectWidth;x++){
     const i=(y*effectWidth+x)*4,light=(source[i]+source[i+1]+source[i+2])/765;
     const neighbor=i>=effectWidth*4?i-effectWidth*4:i,detail=Math.abs(source[i]-source[neighbor])/255;
@@ -56,8 +56,8 @@ function cloudLayer(image,state,frame,width,height,imageFrame,layout){
   glowCtx.putImageData(rays,0,0);
   const trails=surface(effectWidth,effectHeight),trailCtx=trails.getContext('2d');
   trailCtx.save();trailCtx.globalCompositeOperation='screen';
-  for(let i=36;i>=1;i--){
-    const zoom=1.02+i*.032;trailCtx.globalAlpha=.17*(1-i/48);
+  for(let i=24;i>=1;i--){
+    const zoom=1.01+i*.010;trailCtx.globalAlpha=.38*(1-i/40);
     trailCtx.drawImage(glow,focus.x*effectWidth/width*(1-zoom),focus.y*effectWidth/width*(1-zoom),effectWidth*zoom,effectHeight*zoom);
   }
   trailCtx.restore();
@@ -78,7 +78,7 @@ function drawPrismBackground(ctx,image,state,frame,width,height,imageFrame,layou
       ctx.save();ctx.globalCompositeOperation='screen';
       ctx.globalAlpha=power;ctx.drawImage(layer.trails,0,0,width,height);
       ctx.restore();
-      ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.28;ctx.filter=`blur(${width*.009}px)`;
+      ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.10;ctx.filter=`blur(${width*.004}px)`;
       ctx.drawImage(layer.trails,0,0,width,height);ctx.restore();
       ctx.drawImage(layer.photo,0,0,width,height);
     }else{
