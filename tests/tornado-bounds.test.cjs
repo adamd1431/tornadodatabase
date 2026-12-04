@@ -3,15 +3,30 @@ const model=import(pathToFileURL(path.join(__dirname,'../tornado-bounds-model.js
 test('one upper confidence controls the position within the bounds',async()=>{
  const {calculateTornadoBounds:calc}=await model;
  assert.equal(calc(200,250,50).estimate,225);
- assert.equal(calc(200,250,80).estimate,240);
- assert.equal(calc(200,250,20).estimate,210);
+ assert.ok(Math.abs(calc(200,250,80).estimate-244.8)<1e-10);
+ assert.ok(Math.abs(calc(200,250,20).estimate-205.2)<1e-10);
  assert.equal(calc(200,250,80).lowerConfidence,20);
 });
 test('zero weights, zero wind, equal bounds and decimals remain valid',async()=>{
  const {calculateTornadoBounds:calc}=await model;
  assert.equal(calc(200,250,100).estimate,250);assert.equal(calc(200,250,0).estimate,200);
  assert.equal(calc(0,0,75).estimate,0);assert.equal(calc(225,225,80).estimate,225);
- assert.equal(calc('200.5','250.5','80').estimate,240.5);
+ assert.ok(Math.abs(calc('200.5','250.5','80').estimate-245.3)<1e-10);
+});
+test('smooth curve stays bounded, symmetric and monotonic; linear option retains original results',async()=>{
+ const {calculateTornadoBounds:calc}=await model;
+ let previous=200;
+ for(let c=0;c<=100;c++){
+   const point=calc(200,250,c);
+   assert.ok(point.estimate>=previous&&point.estimate<=250);
+   assert.ok(Math.abs(point.lowerShare+point.upperShare-1)<1e-12);
+   assert.ok(Math.abs(point.estimate+calc(200,250,100-c).estimate-450)<1e-10);
+   previous=point.estimate;
+ }
+ assert.equal(calc(200,250,25).estimate,207.8125);
+ assert.equal(calc(200,250,75).estimate,242.1875);
+ assert.equal(calc(200,250,80,'linear').estimate,240);
+ assert.throws(()=>calc(200,250,80,'unknown'));
 });
 test('incomplete inputs, invalid ranges and invalid confidence are rejected',async()=>{
  const {calculateTornadoBounds:calc}=await model;
