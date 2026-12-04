@@ -65,7 +65,7 @@ test('the clean look has no panel or blurred photo copy; no-image fallback conce
 test('Photo editorial retains both estimates and dedicates the upper image to the cyclone',async()=>{
   const m=await model,image={width:1600,height:900};
   const state=m.normalizeGraphic({style:'photo-editorial',name:'Polo',identifier:'',subtitle:'Hurricane 17E / Eastern Pacific',officialWind:155,officialPressure:892,ownerWind:170,ownerPressure:889.5,note:''});
-  assert.equal(state.style,'photo-editorial');assert.equal(m.dualGraphicStyle(state.style),true);assert.equal(state.coverFilter,'violet');
+  assert.equal(state.style,'photo-editorial');assert.equal(m.dualGraphicStyle(state.style),true);assert.equal(state.coverFilter,'violet');assert.equal(state.ownerAccent,'#a9e3dc');
   const r=context();m.drawCycloneGraphic(r.ctx,image,state);
   const layout=m.photoEditorialLayout(state,1024,1024),words=r.calls.filter(c=>c.text).map(c=>c.text);
   for(const value of ['Polo','Official estimate','My estimate','178.4','195.6','892.0','889.5','155.0 kt','170.0 kt'])assert.ok(words.includes(value),value);

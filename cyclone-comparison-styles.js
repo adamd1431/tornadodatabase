@@ -176,7 +176,11 @@ export function drawCoverImageTreatment(ctx, state, width, height) {
     const violet = ctx.createLinearGradient(0, 0, width, height * .65);
     violet.addColorStop(0, `rgba(89,70,218,${strength * .92})`);
     violet.addColorStop(.50, `rgba(169,151,255,${strength * .92})`);
-    violet.addColorStop(1, `rgba(112,111,229,${strength * .92})`);
+    if (state.style === 'photo-editorial') {
+      violet.addColorStop(.76, `rgba(237,218,172,${strength * .72})`);
+      violet.addColorStop(.90, `rgba(179,158,226,${strength * .86})`);
+      violet.addColorStop(1, `rgba(112,111,229,${strength * .92})`);
+    } else violet.addColorStop(1, `rgba(112,111,229,${strength * .92})`);
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = violet; ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(104,80,242,${strength * .28})`; ctx.fillRect(0, 0, width, height);
     ctx.restore(); return;

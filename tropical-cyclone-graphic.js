@@ -1,10 +1,10 @@
 import { GRAPHIC_FONTS, canonicalGraphicFont, graphicCanvasFont } from './graphic-fonts.js';
 import {parseCycloneYear,cycloneYear} from './cyclones.js';
-import { comparisonGraphicStyle, comparisonSlideLayout, drawComparisonSlide, drawSatelliteCover } from './cyclone-comparison-styles.js?v=violet-grade-1';
-export { comparisonGraphicStyle, comparisonSlideLayout, satelliteCoverLayout } from './cyclone-comparison-styles.js?v=violet-grade-1';
+import { comparisonGraphicStyle, comparisonSlideLayout, drawComparisonSlide, drawSatelliteCover } from './cyclone-comparison-styles.js?v=vice-gold-1';
+export { comparisonGraphicStyle, comparisonSlideLayout, satelliteCoverLayout } from './cyclone-comparison-styles.js?v=vice-gold-1';
 import { drawCleanGlass, cleanGlassLayout, CLEAN_GLASS_APPEARANCE } from './cyclone-clean-glass.js?v=photo-editorial-1';
-import { drawPhotoEditorial, photoEditorialLayout, PHOTO_EDITORIAL_APPEARANCE } from './cyclone-photo-editorial.js?v=photo-editorial-2';
-export { photoEditorialLayout, PHOTO_EDITORIAL_APPEARANCE } from './cyclone-photo-editorial.js?v=photo-editorial-2';
+import { drawPhotoEditorial, photoEditorialLayout, PHOTO_EDITORIAL_APPEARANCE } from './cyclone-photo-editorial.js?v=photo-editorial-3';
+export { photoEditorialLayout, PHOTO_EDITORIAL_APPEARANCE } from './cyclone-photo-editorial.js?v=photo-editorial-3';
 export { cleanGlassLayout, CLEAN_GLASS_APPEARANCE } from './cyclone-clean-glass.js?v=photo-editorial-1';
 export { GRAPHIC_FONTS } from './graphic-fonts.js';
 export const DEFAULT_GRAPHIC = Object.freeze({ name:'POLO',identifier:'EP172026',wind:155,pressure:900,peak:3,total:3,showCounter:false,note:'→ third-lowest pressure for an EPac system!',heading:'PEAK INTENSITY:',aspect:'1:1',ratioWidth:1,ratioHeight:1,width:1024,font:'inter',color:'#ffffff',rounding:.1,pressureUnit:'mb',textScale:100,subtitleScale:135,noteScale:170,insetSize:32,insetWidth:285,insetHeight:180,insetRight:null,insetBottom:null,backdrop:25,topShadow:14,bottomShadow:14,shadow:true,style:'aura',accent:'#b13c97',auraStrength:17,estimateSource:'official',texture:54,year:'2026',officialWind:155,officialPressure:900,ownerWind:null,ownerPressure:null,topLeftBadge:'rank',rank:20,subtitle:'',monochrome:false,enhance:false,headingAlign:'center',outline:'none',outlineColor:'#ffffff',cornerRadius:null,headingGlow:false,backgroundColor:'#08262b',ownerAccent:'#ffc58f',backgroundMode:'solid',coverFilter:'vice',coverFilterAmount:58 });

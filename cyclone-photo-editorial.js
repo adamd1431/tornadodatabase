@@ -1,8 +1,8 @@
 import { graphicCanvasFont } from './graphic-fonts.js';
 import { fittedText, noteText } from './cyclone-clean-glass.js?v=photo-editorial-1';
-import { drawCoverImageTreatment } from './cyclone-comparison-styles.js?v=violet-grade-1';
+import { drawCoverImageTreatment } from './cyclone-comparison-styles.js?v=vice-gold-1';
 
-export const PHOTO_EDITORIAL_APPEARANCE = Object.freeze({font:'inter',color:'#ffffff',accent:'#ffffff',ownerAccent:'#c8baff',coverFilter:'violet',coverFilterAmount:84,auraStrength:68,headingAlign:'left',cornerRadius:0});
+export const PHOTO_EDITORIAL_APPEARANCE = Object.freeze({font:'inter',color:'#ffffff',accent:'#ffffff',ownerAccent:'#a9e3dc',coverFilter:'violet',coverFilterAmount:84,auraStrength:68,headingAlign:'left',cornerRadius:0});
 const MUTED = 'rgba(255,255,255,.65)';
 
 export function photoEditorialLayout(state, width, height) {
