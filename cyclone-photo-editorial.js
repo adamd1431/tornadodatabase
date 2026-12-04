@@ -42,9 +42,9 @@ function drawBackground(ctx,image,state,frame,width,height,imageFrame,layout) {
   ctx.fillStyle=shade;ctx.fillRect(0,start,width,height-start);
 }
 
-export function drawPhotoEditorial(ctx,image,state,frame,inset,{width,height,sections,imageFrame,insetFrame}) {
+export function drawPhotoEditorial(ctx,image,state,frame,inset,{width,height,sections,imageFrame,insetFrame,backgroundRenderer=drawBackground}) {
   const layout=photoEditorialLayout(state,width,height),{fit,margin,title,metadata,columns}=layout;
-  ctx.save();drawBackground(ctx,image,state,frame,width,height,imageFrame,layout);
+  ctx.save();backgroundRenderer(ctx,image,state,frame,width,height,imageFrame,layout);
   if(image&&inset&&insetFrame){
     ctx.save();ctx.beginPath();ctx.roundRect(insetFrame.x,insetFrame.y,insetFrame.width,insetFrame.height,insetFrame.radius);ctx.clip();
     const crop=imageFrame(inset.width,inset.height,insetFrame.width,insetFrame.height);

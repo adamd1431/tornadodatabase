@@ -85,3 +85,15 @@ test('compact editorial typography stays in bounds for every format, font, and l
     }
   }
 });
+
+test('Prism uses the original photograph and retains the independent estimate footer',async()=>{
+  const m=await model,image={width:1600,height:900},state=m.normalizeGraphic({style:'prism',name:'Polo',officialWind:155,officialPressure:892,ownerWind:170,ownerPressure:889.5,note:''});
+  assert.equal(state.style,'prism');assert.equal(state.coverFilter,'none');assert.equal(state.ownerAccent,'#a9e3dc');
+  assert.equal(m.dualGraphicStyle(state.style),true);assert.match(m.graphicFilename(state),/prism/);
+  const r=context();m.drawCycloneGraphic(r.ctx,image,state);
+  const words=r.calls.filter(c=>c.text).map(c=>c.text);
+  for(const value of ['Polo','Official estimate','My estimate','178.4','195.6','892.0','889.5','155.0 kt','170.0 kt'])assert.ok(words.includes(value),value);
+  const photos=r.calls.filter(c=>c.image);assert.equal(photos.length,1);assert.equal(photos[0].image,image);assert.match(photos[0].filter,/contrast\(1.08\)/);
+  assert.ok(Math.abs(photos[0].width/photos[0].height-image.width/image.height)<1e-10);assert.equal(r.stack.length,0);
+  const blank=context();m.drawCycloneGraphic(blank.ctx,null,{...state,ownerWind:'',ownerPressure:''});assert.equal(blank.calls.filter(c=>c.text==='—').length,2);
+});
