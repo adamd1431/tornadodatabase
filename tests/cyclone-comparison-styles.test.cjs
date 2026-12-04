@@ -3,16 +3,17 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const model = import(pathToFileURL(path.join(__dirname, '../tropical-cyclone-graphic.js')).href);
+const styles = import(pathToFileURL(path.join(__dirname, '../cyclone-comparison-styles.js')).href);
 
 function drawingContext() {
   const calls = [], stack = [];
-  const ctx = {font:'16px Arial',textAlign:'left',filter:'none',
-    save(){ stack.push({font:this.font,textAlign:this.textAlign,filter:this.filter}); }, restore(){ Object.assign(this,stack.pop()); },
-    clearRect(){},fillRect(){},beginPath(){},roundRect(){},ellipse(){},clip(){},fill(){},stroke(){},moveTo(){},lineTo(){},
+  const ctx = {font:'16px Arial',textAlign:'left',filter:'none',globalCompositeOperation:'source-over',
+    save(){ stack.push({font:this.font,textAlign:this.textAlign,filter:this.filter,globalCompositeOperation:this.globalCompositeOperation}); }, restore(){ Object.assign(this,stack.pop()); },
+    clearRect(){},fillRect(){calls.push({composite:this.globalCompositeOperation});},beginPath(){},roundRect(){},ellipse(){},clip(){},fill(){},stroke(){},moveTo(){},lineTo(){},
     createLinearGradient(){return {addColorStop(){}};},createRadialGradient(){return {addColorStop(){}};},
     measureText(value){const size=Number(this.font.match(/([\d.]+)px/)?.[1]||16);return {width:String(value).length*size*.52};},
     fillText(value,x,y){calls.push({value:String(value),x,y,font:this.font,width:this.measureText(value).width});},
-    drawImage(image,x,y,width,height){calls.push({image,x,y,width,height});}
+    drawImage(image,x,y,width,height){calls.push({image,x,y,width,height,filter:this.filter});}
   };
   return {ctx,calls,stack};
 }
@@ -47,7 +48,7 @@ test('drawing uses the supplied image without stretching and includes both sets 
     const words=calls.filter(call=>'value'in call).map(call=>call.value);
     for(const value of ['Tip','Official estimate','My estimate','870.0','868.0','195.6','mph'])assert.ok(words.includes(value),`${style}/${aspect}: ${value}`);
     const photos=calls.filter(call=>call.image);assert.equal(photos.length,1);assert.ok(Math.abs(photos[0].width/photos[0].height-image.width/image.height)<1e-10);assert.equal(stack.length,0);
-    for(const call of calls){assert.ok(Number.isFinite(call.x)&&Number.isFinite(call.y));}
+    for(const call of calls.filter(call=>'x' in call)){assert.ok(Number.isFinite(call.x)&&Number.isFinite(call.y));}
   }
 });
 
@@ -59,19 +60,39 @@ test('the optional blurred background uses the same original image and insets fi
   assert.equal(calls.filter(call=>call.image===image).length,2);assert.equal(calls.filter(call=>call.image===inset).length,1);
 });
 
-test('Satellite Cover keeps the original photo full-frame and identifies the selected estimates',async()=>{
+test('Satellite Cover exports both independent estimates over the full-frame original photo',async()=>{
   const m=await model,image={width:1024,height:1024};
   for(const aspect of ['1:1','9:16','16:9'])for(const estimateSource of ['official','owner']){
-    const {ctx,calls}=drawingContext(),state=m.normalizeGraphic({style:'satellite-cover',aspect,name:'POLO',year:'2026',identifier:'EP172026',estimateSource,wind:155,pressure:900,showCounter:true});
-    assert.equal(state.style,'satellite-cover');assert.equal(m.dualGraphicStyle(state.style),false);
+    const {ctx,calls}=drawingContext(),state=m.normalizeGraphic({style:'satellite-cover',aspect,name:'POLO',year:'2026',identifier:'EP172026',estimateSource,officialWind:155,officialPressure:900,ownerWind:170,ownerPressure:880,showCounter:true});
+    assert.equal(state.style,'satellite-cover');assert.equal(m.dualGraphicStyle(state.style),true);
     m.drawCycloneGraphic(ctx,image,state);
     const words=calls.filter(call=>'value'in call).map(call=>call.value);
-    for(const value of ['POLO','178.4','900.0','MAXIMUM WIND','CENTRAL PRESSURE',estimateSource==='owner'?'MY ESTIMATE':'OFFICIAL FIGURES'])assert.ok(words.includes(value));
+    for(const value of ['POLO','178.4','195.6','900.0','880.0','WIND','PRESSURE','OFFICIAL ESTIMATE','MY ESTIMATE'])assert.ok(words.includes(value),value);
     const photos=calls.filter(call=>call.image);assert.equal(photos.length,1);assert.ok(photos[0].width>=m.graphicDimensions(state).width);assert.ok(photos[0].height>=m.graphicDimensions(state).height);
     assert.match(m.graphicFilename(state),/satellite-cover/);
     const dims=m.graphicDimensions(state),layout=m.satelliteCoverLayout(dims.width,dims.height,135);
     assert.ok(layout.titleY+108*layout.unit*1.35<layout.footerY);assert.ok(layout.note.y>dims.height*.4);
   }
-  const {ctx,calls}=drawingContext();m.drawCycloneGraphic(ctx,image,{style:'satellite-cover',wind:'',pressure:'',note:''});
+  const {ctx,calls}=drawingContext();m.drawCycloneGraphic(ctx,image,{style:'satellite-cover',officialWind:155,officialPressure:900,ownerWind:'',ownerPressure:'',note:''});
   assert.equal(calls.filter(call=>call.value==='—').length,2);
+  assert.equal(calls.filter(call=>call.value==='178.4').length,1);
+  assert.equal(calls.filter(call=>call.value==='900.0').length,1);
+  const empty=drawingContext();m.drawCycloneGraphic(empty.ctx,image,{style:'satellite-cover',officialWind:'',officialPressure:'',ownerWind:'',ownerPressure:'',note:''});
+  assert.equal(empty.calls.filter(call=>call.value==='—').length,4);
+});
+
+test('cover filters tint only the photo and can be disabled or reduced to zero',async()=>{
+  const m=await model,{drawCoverImageTreatment}=await styles,image={width:1024,height:1024};
+  assert.equal(m.normalizeGraphic({coverFilter:'invalid'}).coverFilter,'aurora');
+  assert.equal(m.normalizeGraphic({coverFilterAmount:250}).coverFilterAmount,100);
+  assert.equal(m.normalizeGraphic({coverFilterAmount:-5}).coverFilterAmount,0);
+  for(const filter of ['aurora','silver','none'])for(const amount of [0,45,100]){
+    const state=m.normalizeGraphic({style:'satellite-cover',coverFilter:filter,coverFilterAmount:amount});
+    const {ctx,calls,stack}=drawingContext();drawCoverImageTreatment(ctx,state,1024,1024);
+    assert.deepEqual(calls.map(call=>call.composite),filter==='none'||amount===0?[]:['soft-light','color']);
+    assert.equal(ctx.globalCompositeOperation,'source-over');assert.equal(stack.length,0);
+    const render=drawingContext();m.drawCycloneGraphic(render.ctx,image,state);
+    const photos=render.calls.filter(call=>call.image);assert.equal(photos.length,1);assert.equal(photos[0].image,image);
+    assert.equal(photos[0].filter.includes('contrast('),filter!=='none'&&amount>0);
+  }
 });

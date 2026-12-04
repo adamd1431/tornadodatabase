@@ -53,6 +53,12 @@
           <p class="hint" id="imagePositionHint">Drag the preview to center the eye between the title and estimates.</p>
           <label class="checkbox"><input id="enhanceImage" type="checkbox" aria-describedby="enhanceImageHint"> Enhance image</label>
           <p class="hint" id="enhanceImageHint">Richer contrast and a soft silver-blue glow on the main image. Included in your downloaded PNG.</p>
+          <div id="coverFilterControls" hidden>
+            <div class="field"><label for="coverFilter">Image filter</label><select id="coverFilter"><option value="aurora">Aurora · blue / violet</option><option value="silver">Silver · cool monochrome</option><option value="none">None</option></select></div>
+            <div class="range-heading"><label for="coverFilterAmount">Filter strength</label><output id="coverFilterAmountValue" for="coverFilterAmount">45%</output></div>
+            <input id="coverFilterAmount" type="range" min="0" max="100" step="1" value="45">
+            <p class="hint">Adjust the photo’s color and contrast. Included in your downloaded PNG.</p>
+          </div>
           <div class="inset-image-section">
             <h3>Second image <span>optional</span></h3>
             <p class="hint">Add a smaller image in the main photo’s bottom-right quadrant.</p>
@@ -118,9 +124,9 @@
           <summary>Appearance &amp; export</summary>
           <div class="appearance-body">
             <div id="comparisonAppearance" hidden>
-              <div class="field"><label for="comparisonBackground">Background</label><select id="comparisonBackground"><option value="solid">Color + soft light</option><option value="photo">Blurred satellite image</option></select></div>
+              <div class="field" id="comparisonBackgroundField"><label for="comparisonBackground">Background</label><select id="comparisonBackground"><option value="solid">Color + soft light</option><option value="photo">Blurred satellite image</option></select></div>
               <div class="field-grid">
-                <div class="field"><label for="comparisonBackgroundColor">Background color</label><input id="comparisonBackgroundColor" type="color" value="#08262b"></div>
+                <div class="field" id="comparisonBackgroundColorField"><label for="comparisonBackgroundColor">Background color</label><input id="comparisonBackgroundColor" type="color" value="#08262b"></div>
                 <div class="field"><label for="comparisonOwnerAccent">My estimate color</label><input id="comparisonOwnerAccent" type="color" value="#ffc58f"></div>
               </div>
             </div>
@@ -132,7 +138,7 @@
             </div>
             <div id="auraOptions" class="aura-options">
               <div class="field"><label for="auraAccent" id="accentLabel">Aura color</label><input id="auraAccent" type="color" value="#b13c97"></div>
-              <div class="range-heading"><label for="auraStrength">Aura intensity</label><output id="auraStrengthValue" for="auraStrength">17%</output></div>
+              <div class="range-heading"><label for="auraStrength" id="auraStrengthLabel">Aura intensity</label><output id="auraStrengthValue" for="auraStrength">17%</output></div>
               <input id="auraStrength" type="range" min="0" max="100" step="1" value="17">
               <p class="hint" id="auraStrengthHint">Adjust depth and image contrast.</p>
               <div id="auraTextureOptions"><label class="checkbox"><input id="monochromeImage" type="checkbox"> Monochrome imagery</label>
@@ -217,7 +223,7 @@
       <div id="mediaResults" class="media-results"></div>
     </div>
   </dialog>
-  <script type="module" src="tropical-cyclone-generator.js?v=comparison-styles-1"></script>
+  <script type="module" src="tropical-cyclone-generator.js?v=cover-comparison-2"></script>
   <script src="mobile.js?v=phone-2" defer></script>
 </body>
 </html>
