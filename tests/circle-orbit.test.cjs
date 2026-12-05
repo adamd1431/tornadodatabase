@@ -40,3 +40,15 @@ test('TikTok cover leaves room above and below the eight-photo ring without over
   }
  }
 });
+test('custom outer diameters fit all formats without circle collisions or clipping',()=>{
+ for(const format of [{},{mystery:true,format:'youtube'},{mystery:true,format:'tiktok'}])
+ for(const outerCount of [4,5,6,7,8])for(const centerSize of [360,454,500])for(const outerSize of [100,226,270]){
+  const grid=Orbit.layout({...format,outerCount,centerSize,outerSize}),scale=format.format==='tiktok'?.9:format.mystery?.8:1;
+  assert.equal(grid.circles[1].width,outerSize*scale);
+  for(const [i,a]of grid.circles.entries()){
+   assert.ok(a.x>0&&a.y>0&&a.x+a.width<grid.width&&a.y+a.height<grid.height);
+   if(grid.portrait)assert.ok(a.y>grid.titleBox.y+grid.titleBox.height);
+   for(const b of grid.circles.slice(i+1))assert.ok(Math.hypot(a.cx-b.cx,a.cy-b.cy)>a.radius+b.radius);
+  }
+ }
+});

@@ -5,7 +5,7 @@
     const portrait=options.mystery&&options.format==='tiktok';
     const width=options.mystery&&!portrait?1600:1080,height=portrait?1920:options.mystery?900:1080,count=Math.max(4,Math.min(8,Math.round(Number(options.outerCount)||8)));
     const titleHeight=0,scale=portrait?.9:options.mystery?.8:1,cx=portrait?515:options.mystery?1120:width/2;
-    const centerSize=Math.max(360,Math.min(500,Number(options.centerSize)||454))*scale,outerSize=226*scale,orbit=378*scale,cy=portrait?1220:height/2;
+    const centerSize=Math.max(360,Math.min(500,Number(options.centerSize)||454))*scale,outerSize=Math.max(100,Math.min(270,Number(options.outerSize)||226))*scale,orbit=Math.max(378*scale,(centerSize+outerSize)/2+12*scale),cy=portrait?1220:height/2;
     const box=(cx,cy,size,index)=>({x:cx-size/2,y:cy-size/2,width:size,height:size,cx,cy,radius:size/2,index});
     const circles=[box(cx,cy,centerSize,0)];
     for(let i=0;i<count;i++){
