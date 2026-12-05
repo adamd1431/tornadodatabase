@@ -375,6 +375,7 @@ body.orbit-generator-mode .photo-slot{aspect-ratio:1;border-radius:50%}
 body.orbit-generator-mode #slot-wrap-0{grid-column:1/-1;max-width:320px;justify-self:center;width:100%}
 #orbit-controls label{display:block;font-size:14px;color:#b9cbd7;margin-bottom:7px}
 #orbit-controls input,#orbit-controls select{font-size:16px;min-height:42px}
+#orbit-controls #orbit-mystery{width:18px;height:18px;min-height:18px;margin-right:8px;vertical-align:middle}
 @media(max-width:900px){body.orbit-generator-mode .col-right{grid-row:2}body.orbit-generator-mode .col-left{grid-row:3}}
 .favorites-only{display:none!important}
 body.favorites-generator-mode .favorites-only{display:block!important}
@@ -423,6 +424,8 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
     <div class="card orbit-only" id="orbit-controls">
       <div class="card-title">Circle collage</div>
       <p class="preset-note">One large center photo, with smaller circles arranged clockwise from the top. Drag and zoom each photo to reframe it.</p>
+      <div class="control-group" style="margin-top:14px"><label><input id="orbit-mystery" type="checkbox" onchange="onOrbitThumbnailInput()"> Question thumbnail · tornado silhouette center</label></div>
+      <div class="control-group" id="orbit-title-control" hidden><label for="orbit-title">Thumbnail title</label><input id="orbit-title" type="text" maxlength="160" value="What is the Strongest Tornado in Recorded History?" oninput="schedRender()"></div>
       <div class="row2"><div class="control-group"><label for="orbit-count">Outer photos</label><select id="orbit-count" onchange="onLayoutInput()"><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option></select></div><div class="control-group"><label for="orbit-center-size">Center diameter · px</label><input id="orbit-center-size" type="number" min="360" max="500" value="454" oninput="onLayoutInput()"></div></div>
       <div class="row3"><div class="control-group"><label for="orbit-background">Background</label><input id="orbit-background" type="color" value="#000000" oninput="schedRender()"></div><div class="control-group"><label for="orbit-border-color">Circle outline</label><input id="orbit-border-color" type="color" value="#e8edf6" oninput="schedRender()"></div><div class="control-group"><label for="orbit-border-width">Outline width · px</label><input id="orbit-border-width" type="number" min="0" max="10" value="3" oninput="schedRender()"></div></div>
     </div>
@@ -1072,7 +1075,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
-<script src="circle-orbit.js?v=1"></script>
+<script src="circle-orbit.js?v=3"></script>
 <script src="favorites-board.js?v=sentence-prompts-7"></script>
 <script src="title-thumbnail.js?v=thumbnail-1"></script>
 <script src="ranked-slide-neon.js?v=neon-reference-2"></script>
@@ -1163,9 +1166,10 @@ async function initGeneratorMode() {
   document.body.classList.toggle('top100-generator-mode', false);
   if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'circles') {
     document.getElementById('layout-mode').value='circles';
+    if(GENERATOR_PARAMS.get('thumbnail')==='1'){document.getElementById('orbit-mystery').checked=true;document.getElementById('orbit-count').value='8';}
     document.title='Circle Collage - Tornado Database';
     document.querySelector('h1').innerHTML='Circle <em>collage</em>';
-    document.querySelector('.sub').textContent='One large center photo with smaller circular photos around it. Choose 4–8 outer images, crop each one, and export a square PNG.';
+    document.querySelector('.sub').textContent='Arrange circular photos, or use Question thumbnail for a widescreen cover with eight photos and a mystery tornado center.';
     onLayoutInput();
   }
   if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'thumbnail') {
@@ -1303,9 +1307,10 @@ function getLayoutMode() {
 }
 
 function getOrbitOptions(){
-  return {outerCount:readNumber('orbit-count',8,4,8),centerSize:readNumber('orbit-center-size',454,360,500),background:document.getElementById('orbit-background').value,borderColor:document.getElementById('orbit-border-color').value,borderWidth:readNumber('orbit-border-width',3,0,10),items:slots,
+  return {mystery:document.getElementById('orbit-mystery').checked,title:document.getElementById('orbit-title').value,outerCount:readNumber('orbit-count',8,4,8),centerSize:readNumber('orbit-center-size',454,360,500),background:document.getElementById('orbit-background').value,borderColor:document.getElementById('orbit-border-color').value,borderWidth:readNumber('orbit-border-width',3,0,10),items:slots,
     drawPhoto(ctx,slot,box){clampFrameState(slot,box);const w=slot.img.naturalWidth*slot.scale,h=slot.img.naturalHeight*slot.scale;ctx.drawImage(slot.img,box.x+(box.width-w)/2+slot.ox,box.y+(box.height-h)/2+slot.oy,w,h);}};
 }
+function onOrbitThumbnailInput(){if(document.getElementById('orbit-mystery').checked)document.getElementById('orbit-count').value='8';onLayoutInput();}
 
 const THUMBNAIL_CONTROL_IDS=['intro','highlight','title','subtitle','caption','accent','color','background','font','size','radius','border','texture'].map(key=>'thumb-'+key);
 
@@ -1421,7 +1426,7 @@ function getTextPhotoGap(placement = getTextPlacementMode()) {
 }
 
 function getBaseCanvasDimensions(mode = getLayoutMode()) {
-  if (mode === 'circles') return CircleOrbit.dimensions();
+  if (mode === 'circles') return CircleOrbit.dimensions(getOrbitOptions());
   if (mode === 'thumbnail') return TitleThumbnail.dimensions();
   if (mode === 'favorites') return FavoritesBoard.dimensions();
   if (mode === 'compare') return { width: COMPARE_CANVAS_WIDTH, height: COMPARE_CANVAS_HEIGHT };
@@ -1930,7 +1935,7 @@ function getBlackOverlayOpacity() {
 
 const PRESET_STORAGE_KEY = 'utwx-generator-style-presets-v1';
 const PRESET_CONTROL_IDS = [
-  'orbit-count','orbit-center-size','orbit-background','orbit-border-color','orbit-border-width',
+  'orbit-count','orbit-center-size','orbit-background','orbit-border-color','orbit-border-width','orbit-mystery','orbit-title',
   'layout-mode','gap-size','corner-radius','one-ratio-w','one-ratio-h','guide-top-y','guide-bottom-y',
   'cmp-year','cmp-left-name','cmp-right-name','cmp-left-caption','cmp-right-caption','cmp-left-hm','cmp-right-hm',
   'text-placement',
@@ -2565,6 +2570,7 @@ function updateMainCanvasDisplay(width, height) {
 function updateOneRatioUI() {
   const mode = getLayoutMode();
   document.body.classList.toggle('orbit-generator-mode',mode==='circles');
+  document.getElementById('orbit-title-control').hidden=mode!=='circles'||!document.getElementById('orbit-mystery').checked;
   document.body.classList.toggle('favorites-generator-mode', mode === 'favorites');
   document.body.classList.toggle('thumbnail-generator-mode',mode==='thumbnail');
   const oneMode = mode === '1';
@@ -2682,7 +2688,7 @@ function updateSlotVisibility() {
 
   const title = document.getElementById('photos-card-title');
   if (title) {
-    title.textContent = mode === 'circles' ? `Photos · center + ${required-1} outer photos` : mode === 'thumbnail' ? 'Photos · 3 required' : mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
+    title.textContent = mode === 'circles' ? (getOrbitOptions().mystery?`Photos · ${required-1} outer photos · center supplied`:`Photos · center + ${required-1} outer photos`) : mode === 'thumbnail' ? 'Photos · 3 required' : mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
       ? 'Photo - guided image required'
       : mode === 'compare'
       ? 'Photos - left and right required'
@@ -2693,7 +2699,7 @@ function updateSlotVisibility() {
 
   slots.forEach((_, idx) => {
     const wrap = document.getElementById(`slot-wrap-${idx}`);
-    if (wrap) wrap.style.display = idx < required ? '' : 'none';
+    if (wrap) wrap.style.display = idx < required&&!(mode==='circles'&&idx===0&&getOrbitOptions().mystery) ? '' : 'none';
     const label = document.getElementById(`slot-label-${idx}`);
     if(mode==='thumbnail')document.getElementById(`ps${idx}`)?.style.setProperty('--thumbnail-slot-ratio',`${getImgBox(idx).width} / ${getImgBox(idx).height}`);
     if (label) label.textContent = mode === 'circles' ? (idx===0?'Center photo':`Outer photo ${idx} · clockwise from top`) : mode === 'thumbnail' ? ['Main photo','Top-right photo','Bottom-right photo'][idx] : mode === 'favorites' ? `Row ${Math.floor(idx / 3) + 1} · ${['Left','Center','Right'][idx % 3]}` : mode === 'compare'
@@ -3435,8 +3441,9 @@ function confirmCrop() {
 
 // â•â• STATUS â•â•
 function updateStatus() {
-  const required = getRequiredSlotCount();
-  const filled = slots.slice(0, required).filter(s=>s.img).length;
+  const mystery=getLayoutMode()==='circles'&&getOrbitOptions().mystery;
+  const slotCount=getRequiredSlotCount(),required=slotCount-(mystery?1:0);
+  const filled = slots.slice(mystery?1:0, slotCount).filter(s=>s.img).length;
   const dot = document.getElementById('pdot');
   const txt = document.getElementById('ptext');
   const btn = document.getElementById('dl-btn');
@@ -7957,7 +7964,7 @@ async function downloadImg() {
     if (getLayoutMode() === 'favorites') await FavoritesBoard.loadFont();
     renderMain({ showGuides: false });
     const canvas = document.getElementById('main-canvas');
-    const filename = getLayoutMode() === 'circles' ? 'circle-collage.png' : getLayoutMode() === 'thumbnail' ? 'title-thumbnail.png' : getLayoutMode() === 'favorites'
+    const filename = getLayoutMode() === 'circles' ? (getOrbitOptions().mystery?'strongest-tornado-thumbnail.png':'circle-collage.png') : getLayoutMode() === 'thumbnail' ? 'title-thumbnail.png' : getLayoutMode() === 'favorites'
       ? (getFavoritesOptions().template ? 'nine-favorites-slide-1-prompts.png' : 'nine-favorites-slide-2-photos.png')
       : `slide-${canvas.width}x${canvas.height}.png`;
     const blobPromise = canvasToPngBlob(canvas);
@@ -7981,7 +7988,7 @@ async function downloadImg() {
 Object.assign(window,{
   openModal,closeModal,closeModalIfBg,modalBack,filterDB,
   openTornadoGallery,selectCategory,pickImageForCrop,onCropZoom,confirmCrop,
-  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,onThumbnailInput,downloadFavoritesTemplate,downloadFavoritesSlides,
+  triggerUpload,handleUpload,clearSlot,onZoom,onFavoritesInput,onThumbnailInput,onOrbitThumbnailInput,downloadFavoritesTemplate,downloadFavoritesSlides,
   schedRender,onLayoutInput,onTextPlacementInput,onTextLayoutInput,onFontFaceChange,applyOneRatioPreset,toggleHighlightUI,toggleShadowUI,toggleCircleGradientUI,toggleBlackOpacityUI,toggleStrokeUI,
   applySelectedPreset,saveCurrentPreset,deleteSelectedPreset,
   syncColorFromHex,syncHighlightHex,syncShadowHex,syncStrokeHex,downloadImg,generateTop100Set,generateTop30Set,generateTop30TestSlide,generateTop100TestSlide,syncTop30ButtonLabel,onTop30CountKeydown,
