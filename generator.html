@@ -426,6 +426,7 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
       <p class="preset-note">One large center photo, with smaller circles arranged clockwise from the top. Drag and zoom each photo to reframe it.</p>
       <div class="control-group" style="margin-top:14px"><label><input id="orbit-mystery" type="checkbox" onchange="onOrbitThumbnailInput()"> Question thumbnail · tornado silhouette center</label></div>
       <div class="control-group" id="orbit-title-control" hidden><label for="orbit-title">Thumbnail title</label><input id="orbit-title" type="text" maxlength="160" value="What is the Strongest Tornado in Recorded History?" oninput="schedRender()"></div>
+      <div class="control-group" id="orbit-format-control" hidden><label for="orbit-format">Thumbnail format</label><select id="orbit-format" onchange="onLayoutInput()"><option value="tiktok">TikTok · 1080 × 1920</option><option value="youtube">YouTube · 1600 × 900</option></select></div>
       <div class="row2"><div class="control-group"><label for="orbit-count">Outer photos</label><select id="orbit-count" onchange="onLayoutInput()"><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option></select></div><div class="control-group"><label for="orbit-center-size">Center diameter · px</label><input id="orbit-center-size" type="number" min="360" max="500" value="454" oninput="onLayoutInput()"></div></div>
       <div class="row3"><div class="control-group"><label for="orbit-background">Background</label><input id="orbit-background" type="color" value="#000000" oninput="schedRender()"></div><div class="control-group"><label for="orbit-border-color">Circle outline</label><input id="orbit-border-color" type="color" value="#e8edf6" oninput="schedRender()"></div><div class="control-group"><label for="orbit-border-width">Outline width · px</label><input id="orbit-border-width" type="number" min="0" max="10" value="3" oninput="schedRender()"></div></div>
     </div>
@@ -1075,7 +1076,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
-<script src="circle-orbit.js?v=3"></script>
+<script src="circle-orbit.js?v=4"></script>
 <script src="favorites-board.js?v=sentence-prompts-7"></script>
 <script src="title-thumbnail.js?v=thumbnail-1"></script>
 <script src="ranked-slide-neon.js?v=neon-reference-2"></script>
@@ -1169,7 +1170,7 @@ async function initGeneratorMode() {
     if(GENERATOR_PARAMS.get('thumbnail')==='1'){document.getElementById('orbit-mystery').checked=true;document.getElementById('orbit-count').value='8';}
     document.title='Circle Collage - Tornado Database';
     document.querySelector('h1').innerHTML='Circle <em>collage</em>';
-    document.querySelector('.sub').textContent='Arrange circular photos, or use Question thumbnail for a widescreen cover with eight photos and a mystery tornado center.';
+    document.querySelector('.sub').textContent='Arrange circular photos, or use Question thumbnail for a TikTok or YouTube cover with eight photos and a mystery tornado center.';
     onLayoutInput();
   }
   if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'thumbnail') {
@@ -1307,7 +1308,7 @@ function getLayoutMode() {
 }
 
 function getOrbitOptions(){
-  return {mystery:document.getElementById('orbit-mystery').checked,title:document.getElementById('orbit-title').value,outerCount:readNumber('orbit-count',8,4,8),centerSize:readNumber('orbit-center-size',454,360,500),background:document.getElementById('orbit-background').value,borderColor:document.getElementById('orbit-border-color').value,borderWidth:readNumber('orbit-border-width',3,0,10),items:slots,
+  return {mystery:document.getElementById('orbit-mystery').checked,format:document.getElementById('orbit-format').value,title:document.getElementById('orbit-title').value,outerCount:readNumber('orbit-count',8,4,8),centerSize:readNumber('orbit-center-size',454,360,500),background:document.getElementById('orbit-background').value,borderColor:document.getElementById('orbit-border-color').value,borderWidth:readNumber('orbit-border-width',3,0,10),items:slots,
     drawPhoto(ctx,slot,box){clampFrameState(slot,box);const w=slot.img.naturalWidth*slot.scale,h=slot.img.naturalHeight*slot.scale;ctx.drawImage(slot.img,box.x+(box.width-w)/2+slot.ox,box.y+(box.height-h)/2+slot.oy,w,h);}};
 }
 function onOrbitThumbnailInput(){if(document.getElementById('orbit-mystery').checked)document.getElementById('orbit-count').value='8';onLayoutInput();}
@@ -1935,7 +1936,7 @@ function getBlackOverlayOpacity() {
 
 const PRESET_STORAGE_KEY = 'utwx-generator-style-presets-v1';
 const PRESET_CONTROL_IDS = [
-  'orbit-count','orbit-center-size','orbit-background','orbit-border-color','orbit-border-width','orbit-mystery','orbit-title',
+  'orbit-count','orbit-center-size','orbit-background','orbit-border-color','orbit-border-width','orbit-mystery','orbit-title','orbit-format',
   'layout-mode','gap-size','corner-radius','one-ratio-w','one-ratio-h','guide-top-y','guide-bottom-y',
   'cmp-year','cmp-left-name','cmp-right-name','cmp-left-caption','cmp-right-caption','cmp-left-hm','cmp-right-hm',
   'text-placement',
@@ -2571,6 +2572,7 @@ function updateOneRatioUI() {
   const mode = getLayoutMode();
   document.body.classList.toggle('orbit-generator-mode',mode==='circles');
   document.getElementById('orbit-title-control').hidden=mode!=='circles'||!document.getElementById('orbit-mystery').checked;
+  document.getElementById('orbit-format-control').hidden=mode!=='circles'||!document.getElementById('orbit-mystery').checked;
   document.body.classList.toggle('favorites-generator-mode', mode === 'favorites');
   document.body.classList.toggle('thumbnail-generator-mode',mode==='thumbnail');
   const oneMode = mode === '1';

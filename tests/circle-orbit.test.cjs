@@ -29,3 +29,14 @@ test('render clips each exact chosen photo to a real circle and preserves aspect
  assert.deepEqual(calls.filter(c=>c.image).map(c=>c.image),images);
  for(const c of calls.filter(c=>c.image))assert.ok(Math.abs(c.width/c.height-c.image.naturalWidth/c.image.naturalHeight)<1e-10);
 });
+test('TikTok cover leaves room above and below the eight-photo ring without overlapping its title',()=>{
+ for(const centerSize of [360,454,500]){
+  const grid=Orbit.layout({mystery:true,format:'tiktok',centerSize});
+  assert.deepEqual(Orbit.dimensions({mystery:true,format:'tiktok'}),{width:1080,height:1920});
+  assert.equal(grid.circles.length,9);
+  for(const [i,a]of grid.circles.entries()){
+   assert.ok(a.x>60&&a.x+a.width<980&&a.y>grid.titleBox.y+grid.titleBox.height&&a.y+a.height<1680);
+   for(const b of grid.circles.slice(i+1))assert.ok(Math.hypot(a.cx-b.cx,a.cy-b.cy)>a.radius+b.radius);
+  }
+ }
+});
