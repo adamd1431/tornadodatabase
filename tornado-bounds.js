@@ -1,4 +1,4 @@
-import {calculateTornadoBounds} from './tornado-bounds-model.js?v=7';
+import {calculateTornadoBounds} from './tornado-bounds-model.js?v=8';
 const $=id=>document.getElementById(id),form=$('boundsForm');
 const number=value=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);
 const curveNames={upward:'Soft-saturation curve',smooth:'S-curve',linear:'Straight-line curve'};
@@ -26,10 +26,10 @@ function render(){
     $('rangeMarker').style.left=`${result.lower===result.upper?50:result.upperShare*100}%`;
     $('rangeGraphic').setAttribute('aria-label',`${result.estimate.toFixed(1)} mph between ${number(result.lower)} and ${number(result.upper)} mph`);
     const c=result.upperConfidence/100;
-    const formula={upward:'w = 1 − 0.3^((c + c^(3/2)) / 2)',smooth:'w = c²(3 − 2c)',linear:'w = c'}[result.curve];
+    const formula={upward:'w = 1 − 0.3^((c² × (3 − 2c))^(3/2))',smooth:'w = c²(3 − 2c)',linear:'w = c'}[result.curve];
     $('equation').textContent=`c = ${Number(result.upperConfidence)} / 100 = ${c}\n${formula} = ${Number(result.upperShare.toFixed(6))}\n${number(result.lower)} + (${number(result.upper)} − ${number(result.lower)}) × w = ${result.estimate.toFixed(1)} mph`;
     $('method').textContent=`${curveNames[result.curve]} weighting uses ${formula}, where c is confidence ÷ 100. Estimate = lower + (upper − lower) × w. This is a chosen weighting curve, not a calibrated relationship between confidence and tornado winds.`;
-    $('curveHint').textContent=result.curve==='upward'?'Enter any confidence from 0–100%. The formula downscales it smoothly: 100% input gives 70% effective upper weight. Every increase still changes the result; there is no flat cutoff.':result.curve==='smooth'?'0% uses the lower bound, 50% gives the midpoint, and 100% uses the upper bound. The S-curve changes fastest around the midpoint.':'0% uses the lower bound, 50% gives the midpoint, and 100% uses the upper bound. Each confidence step has the same effect.';
+    $('curveHint').textContent=result.curve==='upward'?'The steeper middle gives moderate and high confidence more separation. Confidence still downscales smoothly: 100% input gives 70% effective upper weight, with no flat cutoff.':result.curve==='smooth'?'0% uses the lower bound, 50% gives the midpoint, and 100% uses the upper bound. The S-curve changes fastest around the midpoint.':'0% uses the lower bound, 50% gives the midpoint, and 100% uses the upper bound. Each confidence step has the same effect.';
     drawGraph(result);
   }catch(error){$('estimate').textContent='—';$('resultDetails').hidden=true;$('error').textContent=error.message;$('error').hidden=false;}
 }

@@ -2,16 +2,16 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{pathToFi
 const model=import(pathToFileURL(path.join(__dirname,'../tornado-bounds-model.js')).href);
 test('one upper confidence controls the position within the bounds',async()=>{
  const {calculateTornadoBounds:calc}=await model;
- assert.ok(Math.abs(calc(200,250,50).estimate-220.0899222898594)<1e-10);
- assert.ok(Math.abs(calc(200,250,80).estimate-229.92073926153415)<1e-10);
- assert.ok(Math.abs(calc(200,250,20).estimate-207.9952618790174)<1e-10);
+ assert.ok(Math.abs(calc(200,250,50).estimate-217.3333611563657)<1e-10);
+ assert.ok(Math.abs(calc(200,250,80).estimate-231.99051584136316)<1e-10);
+ assert.ok(Math.abs(calc(200,250,20).estimate-201.9787812320309)<1e-10);
  assert.equal(calc(200,250,80).lowerConfidence,20);
 });
 test('zero weights, zero wind, equal bounds and decimals remain valid',async()=>{
  const {calculateTornadoBounds:calc}=await model;
  assert.equal(calc(200,250,100).estimate,235);assert.equal(calc(200,250,0).estimate,200);
  assert.equal(calc(0,0,75).estimate,0);assert.equal(calc(225,225,80).estimate,225);
- assert.ok(Math.abs(calc('200.5','250.5','80').estimate-230.42073926153415)<1e-10);
+ assert.ok(Math.abs(calc('200.5','250.5','80').estimate-232.49051584136316)<1e-10);
 });
 test('soft saturation stays monotonic and preserves the comparison curves',async()=>{
  const {calculateTornadoBounds:calc}=await model;
@@ -23,11 +23,19 @@ test('soft saturation stays monotonic and preserves the comparison curves',async
    if(c>0)assert.ok(point.estimate>previous);
    previous=point.estimate;
  }
- assert.ok(Math.abs(calc(200,250,60).upperShare-.47321871656133935)<1e-12);
+ assert.ok(Math.abs(calc(200,250,60).upperShare-.4663570299389327)<1e-12);
  assert.equal(calc(200,250,50,'smooth').estimate,225);
  assert.ok(Math.abs(calc(200,250,80,'smooth').estimate-244.8)<1e-10);
  assert.equal(calc(200,250,80,'linear').estimate,240);
  assert.throws(()=>calc(200,250,80,'unknown'));
+});
+test('moderate and high confidence have a larger gap while retaining the soft endpoint',async()=>{
+ const {calculateTornadoBounds:calc}=await model;
+ const moderate=calc(200,250,50),high=calc(200,250,80);
+ assert.ok(high.upperShare-moderate.upperShare>.28);
+ assert.ok(moderate.upperShare<.40179844579718804);
+ assert.ok(high.upperShare>.5984147852306829);
+ assert.ok(Math.abs(calc(200,250,100).upperShare-.7)<1e-12);
 });
 test('confidence is downscaled smoothly without a plateau at 70 percent input',async()=>{
  const {calculateTornadoBounds:calc}=await model;
