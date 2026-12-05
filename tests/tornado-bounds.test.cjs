@@ -2,42 +2,43 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{pathToFi
 const model=import(pathToFileURL(path.join(__dirname,'../tornado-bounds-model.js')).href);
 test('one upper confidence controls the position within the bounds',async()=>{
  const {calculateTornadoBounds:calc}=await model;
- assert.ok(Math.abs(calc(200,250,50).estimate-221.33883476483186)<1e-10);
- assert.ok(Math.abs(calc(200,250,80).estimate-237.88854381999832)<1e-10);
- assert.ok(Math.abs(calc(200,250,20).estimate-207.2360679774998)<1e-10);
+ assert.ok(Math.abs(calc(200,250,50).estimate-220.0899222898594)<1e-10);
+ assert.ok(Math.abs(calc(200,250,80).estimate-229.92073926153415)<1e-10);
+ assert.ok(Math.abs(calc(200,250,20).estimate-207.9952618790174)<1e-10);
  assert.equal(calc(200,250,80).lowerConfidence,20);
 });
 test('zero weights, zero wind, equal bounds and decimals remain valid',async()=>{
  const {calculateTornadoBounds:calc}=await model;
- assert.equal(calc(200,250,100).estimate,250);assert.equal(calc(200,250,0).estimate,200);
+ assert.equal(calc(200,250,100).estimate,235);assert.equal(calc(200,250,0).estimate,200);
  assert.equal(calc(0,0,75).estimate,0);assert.equal(calc(225,225,80).estimate,225);
- assert.ok(Math.abs(calc('200.5','250.5','80').estimate-238.38854381999832)<1e-10);
+ assert.ok(Math.abs(calc('200.5','250.5','80').estimate-230.42073926153415)<1e-10);
 });
-test('upward curve stays bounded and monotonic with increasingly steep increments',async()=>{
+test('soft saturation stays monotonic and preserves the comparison curves',async()=>{
  const {calculateTornadoBounds:calc}=await model;
- let previous=200,previousStep=0;
+ let previous=200;
  for(let c=0;c<=100;c++){
    const point=calc(200,250,c);
    assert.ok(point.estimate>=previous&&point.estimate<=250);
    assert.ok(Math.abs(point.lowerShare+point.upperShare-1)<1e-12);
-   const step=point.estimate-previous;
-   assert.ok(step>=previousStep-1e-10);previousStep=step;
+   if(c>0)assert.ok(point.estimate>previous);
    previous=point.estimate;
  }
- assert.equal(calc(200,250,25).estimate,209.375);
- assert.ok(Math.abs(calc(200,250,75).estimate-234.98797632095823)<1e-10);
+ assert.ok(Math.abs(calc(200,250,60).upperShare-.47321871656133935)<1e-12);
  assert.equal(calc(200,250,50,'smooth').estimate,225);
  assert.ok(Math.abs(calc(200,250,80,'smooth').estimate-244.8)<1e-10);
  assert.equal(calc(200,250,80,'linear').estimate,240);
  assert.throws(()=>calc(200,250,80,'unknown'));
 });
-test('every interior confidence gives more upper influence than the previous pure power curve',async()=>{
+test('confidence is downscaled smoothly without a plateau at 70 percent input',async()=>{
  const {calculateTornadoBounds:calc}=await model;
- for(let c=1;c<100;c++){
-   const point=calc(200,250,c),previous=200+50*(c/100)**1.5;
-   assert.ok(point.estimate>previous);
-   assert.ok(point.estimate<calc(200,250,c,'linear').estimate);
+ for(let c=1;c<=100;c++){
+   const point=calc(200,250,c);
+   assert.ok(point.upperShare<c/100);
+   assert.ok(point.upperShare<=.7+1e-12);
  }
+ assert.ok(Math.abs(calc(200,250,100).upperShare-.7)<1e-12);
+ assert.ok(calc(200,250,99.9).estimate<calc(200,250,100).estimate);
+ assert.ok(calc(200,250,100).estimate-calc(200,250,99).estimate<calc(200,250,51).estimate-calc(200,250,50).estimate);
 });
 test('incomplete inputs, invalid ranges and invalid confidence are rejected',async()=>{
  const {calculateTornadoBounds:calc}=await model;

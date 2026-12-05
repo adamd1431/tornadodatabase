@@ -8,7 +8,10 @@ export function calculateTornadoBounds(lower, upper, upperConfidence, curve = 'u
   if (highWeight < 0 || highWeight > 100) throw new Error('Upper-bound confidence must be between 0 and 100.');
   if (!['upward', 'smooth', 'linear'].includes(curve)) throw new Error('Choose a supported confidence curve.');
   const lowWeight = 100 - highWeight, confidence = highWeight / 100;
-  const upperShare = curve === 'upward' ? (confidence + confidence ** (3 / 2)) / 2 : curve === 'smooth' ? confidence * confidence * (3 - 2 * confidence) : confidence;
+  const blended = (confidence + confidence ** (3 / 2)) / 2;
+  // Continuous saturation: 0% input gives 0% influence and 100% gives 70%.
+  // There is no clamp or flat cutoff in the weighting formula.
+  const upperShare = curve === 'upward' ? -Math.expm1(Math.log(0.3) * blended) : curve === 'smooth' ? confidence * confidence * (3 - 2 * confidence) : confidence;
   return {estimate: low + (high - low) * upperShare, lower: low, upper: high,
     curve, lowerConfidence: lowWeight, upperConfidence: highWeight, lowerShare: 1 - upperShare, upperShare};
 }
