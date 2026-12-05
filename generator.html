@@ -364,6 +364,18 @@ body.thumbnail-generator-mode #slot-wrap-0{grid-column:1/-1}
 #thumbnail-controls .thumbnail-texture-label{display:flex;align-items:center;gap:10px}
 @media(max-width:900px){body.thumbnail-generator-mode .col-right{grid-row:2}body.thumbnail-generator-mode .col-left{grid-row:3}}
 @media(max-width:600px){.generator-tools{flex-wrap:wrap;justify-content:flex-end;max-width:64%;row-gap:4px}nav{height:auto;min-height:58px;padding-top:10px;padding-bottom:10px}}
+.orbit-only{display:none!important}
+body.orbit-generator-mode .orbit-only{display:block!important}
+body.orbit-generator-mode .favorites-hide{display:none!important}
+body.orbit-generator-mode .col-left{display:grid;grid-template-columns:minmax(0,1fr)}
+body.orbit-generator-mode #orbit-controls{order:-2}
+body.orbit-generator-mode #layout-card{order:-1}
+body.orbit-generator-mode #layout-card>.row3{grid-template-columns:1fr}
+body.orbit-generator-mode .photo-slot{aspect-ratio:1;border-radius:50%}
+body.orbit-generator-mode #slot-wrap-0{grid-column:1/-1;max-width:320px;justify-self:center;width:100%}
+#orbit-controls label{display:block;font-size:14px;color:#b9cbd7;margin-bottom:7px}
+#orbit-controls input,#orbit-controls select{font-size:16px;min-height:42px}
+@media(max-width:900px){body.orbit-generator-mode .col-right{grid-row:2}body.orbit-generator-mode .col-left{grid-row:3}}
 .favorites-only{display:none!important}
 body.favorites-generator-mode .favorites-only{display:block!important}
 body.favorites-generator-mode #favorites-export{display:flex!important;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -408,6 +420,12 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
   <!-- LEFT COL -->
   <div class="col-left">
 
+    <div class="card orbit-only" id="orbit-controls">
+      <div class="card-title">Circle collage</div>
+      <p class="preset-note">One large center photo, with smaller circles arranged clockwise from the top. Drag and zoom each photo to reframe it.</p>
+      <div class="row2"><div class="control-group"><label for="orbit-count">Outer photos</label><select id="orbit-count" onchange="onLayoutInput()"><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option></select></div><div class="control-group"><label for="orbit-center-size">Center diameter · px</label><input id="orbit-center-size" type="number" min="360" max="500" value="454" oninput="onLayoutInput()"></div></div>
+      <div class="row3"><div class="control-group"><label for="orbit-background">Background</label><input id="orbit-background" type="color" value="#000000" oninput="schedRender()"></div><div class="control-group"><label for="orbit-border-color">Circle outline</label><input id="orbit-border-color" type="color" value="#e8edf6" oninput="schedRender()"></div><div class="control-group"><label for="orbit-border-width">Outline width · px</label><input id="orbit-border-width" type="number" min="0" max="10" value="3" oninput="schedRender()"></div></div>
+    </div>
     <div class="card favorites-only" id="favorites-controls">
       <div class="card-title">Your favorites board</div>
       <p class="preset-note" style="margin-bottom:10px">Square canvas · 1800 × 1800</p>
@@ -461,6 +479,7 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
             <option value="1">1 Square</option>
             <option value="guide">Guided Single Image</option>
             <option value="compare">2-Person 1200x900</option>
+            <option value="circles">Circle collage · center + outer ring</option>
             <option value="favorites">Nine favorites</option>
             <option value="thumbnail">Title thumbnail</option>
           </select>
@@ -1053,6 +1072,7 @@ if (!isTop100Generator && !isUserListGenerator) {
 }
 </script>
 
+<script src="circle-orbit.js?v=1"></script>
 <script src="favorites-board.js?v=sentence-prompts-7"></script>
 <script src="title-thumbnail.js?v=thumbnail-1"></script>
 <script src="ranked-slide-neon.js?v=neon-reference-2"></script>
@@ -1141,6 +1161,13 @@ async function canUseTop100Generator() {
 
 async function initGeneratorMode() {
   document.body.classList.toggle('top100-generator-mode', false);
+  if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'circles') {
+    document.getElementById('layout-mode').value='circles';
+    document.title='Circle Collage - Tornado Database';
+    document.querySelector('h1').innerHTML='Circle <em>collage</em>';
+    document.querySelector('.sub').textContent='One large center photo with smaller circular photos around it. Choose 4–8 outer images, crop each one, and export a square PNG.';
+    onLayoutInput();
+  }
   if (!IS_RANKED_LIST_GENERATOR && GENERATOR_PARAMS.get('mode') === 'thumbnail') {
     document.getElementById('layout-mode').value='thumbnail';
     document.title='Thumbnail Maker - Tornado Database';
@@ -1272,7 +1299,12 @@ function syncGuideLineInputs() {
 
 function getLayoutMode() {
   const value = document.getElementById('layout-mode')?.value;
-  return ['1','compare','guide','favorites','thumbnail'].includes(value) ? value : '4';
+  return ['1','compare','guide','favorites','thumbnail','circles'].includes(value) ? value : '4';
+}
+
+function getOrbitOptions(){
+  return {outerCount:readNumber('orbit-count',8,4,8),centerSize:readNumber('orbit-center-size',454,360,500),background:document.getElementById('orbit-background').value,borderColor:document.getElementById('orbit-border-color').value,borderWidth:readNumber('orbit-border-width',3,0,10),items:slots,
+    drawPhoto(ctx,slot,box){clampFrameState(slot,box);const w=slot.img.naturalWidth*slot.scale,h=slot.img.naturalHeight*slot.scale;ctx.drawImage(slot.img,box.x+(box.width-w)/2+slot.ox,box.y+(box.height-h)/2+slot.oy,w,h);}};
 }
 
 const THUMBNAIL_CONTROL_IDS=['intro','highlight','title','subtitle','caption','accent','color','background','font','size','radius','border','texture'].map(key=>'thumb-'+key);
@@ -1389,6 +1421,7 @@ function getTextPhotoGap(placement = getTextPlacementMode()) {
 }
 
 function getBaseCanvasDimensions(mode = getLayoutMode()) {
+  if (mode === 'circles') return CircleOrbit.dimensions();
   if (mode === 'thumbnail') return TitleThumbnail.dimensions();
   if (mode === 'favorites') return FavoritesBoard.dimensions();
   if (mode === 'compare') return { width: COMPARE_CANVAS_WIDTH, height: COMPARE_CANVAS_HEIGHT };
@@ -1420,6 +1453,7 @@ function getCanvasDimensions(mode = getLayoutMode(), placement = getTextPlacemen
 
 function getRequiredSlotCount() {
   const mode = getLayoutMode();
+  if (mode === 'circles') return CircleOrbit.layout(getOrbitOptions()).circles.length;
   if (mode === 'thumbnail') return 3;
   if (mode === 'favorites') return 9;
   if (mode === '1' || mode === 'guide') return 1;
@@ -1543,6 +1577,11 @@ function getGridLayout(mode = getLayoutMode(), placement = getTextPlacementMode(
   const canvas = getCanvasDimensions(mode, placement);
   const canvasW = canvas.width;
   const canvasH = canvas.height;
+
+  if(mode==='circles'){
+    const grid=CircleOrbit.layout(getOrbitOptions()),photo=grid.circles[0];
+    return {imgSize:photo.width,imgWidth:photo.width,imgHeight:photo.height,positions:grid.circles.map(box=>[box.x,box.y]),bandHeight:0,canvasWidth:canvasW,canvasHeight:canvasH};
+  }
 
   if (mode === 'thumbnail') {
     const grid=TitleThumbnail.layout(),photo=grid.photos[0];
@@ -1673,6 +1712,9 @@ function getImgSize() {
 }
 
 function getImgBox(idx=0) {
+  if(getLayoutMode()==='circles'){
+    const grid=CircleOrbit.layout(getOrbitOptions()),box=grid.circles[Math.max(0,Math.min(grid.circles.length-1,idx))];return {width:box.width,height:box.height};
+  }
   if(getLayoutMode()==='thumbnail'){
     const box=TitleThumbnail.layout().photos[Math.max(0,Math.min(2,idx))];
     return {width:box.width,height:box.height};
@@ -1731,6 +1773,7 @@ function getGridCornerRadius(mode = getLayoutMode(), placement = getTextPlacemen
 }
 
 function getCornerRadius() {
+  if(getLayoutMode()==='circles')return getImgBox().width/2;
   if(getLayoutMode()==='thumbnail')return readNumber('thumb-radius',38,0,72);
   if (getLayoutMode() === 'favorites') return FavoritesBoard.PHOTO_RADIUS;
   return getGridCornerRadius();
@@ -1798,6 +1841,7 @@ function getCropBox() {
 }
 
 function getCropCornerRadius() {
+  if(cropFrameKind==='slot'&&getLayoutMode()==='circles')return getCropBox().width/2;
   if (cropFrameKind === 'legendMain' || cropFrameKind === 'legendSecond') return cropFrameKind === 'legendMain' && getTop30MainPhotoCornerRadius() ? 16 : 0;
   if (cropFrameKind === 'photoExplanation') return getTop30MainPhotoCornerRadius() ? 16 : 0;
   if (isTop30TitlePhotoCropTarget()) return getTop30MainPhotoCornerRadius();
@@ -1886,6 +1930,7 @@ function getBlackOverlayOpacity() {
 
 const PRESET_STORAGE_KEY = 'utwx-generator-style-presets-v1';
 const PRESET_CONTROL_IDS = [
+  'orbit-count','orbit-center-size','orbit-background','orbit-border-color','orbit-border-width',
   'layout-mode','gap-size','corner-radius','one-ratio-w','one-ratio-h','guide-top-y','guide-bottom-y',
   'cmp-year','cmp-left-name','cmp-right-name','cmp-left-caption','cmp-right-caption','cmp-left-hm','cmp-right-hm',
   'text-placement',
@@ -2519,6 +2564,7 @@ function updateMainCanvasDisplay(width, height) {
 
 function updateOneRatioUI() {
   const mode = getLayoutMode();
+  document.body.classList.toggle('orbit-generator-mode',mode==='circles');
   document.body.classList.toggle('favorites-generator-mode', mode === 'favorites');
   document.body.classList.toggle('thumbnail-generator-mode',mode==='thumbnail');
   const oneMode = mode === '1';
@@ -2570,7 +2616,7 @@ function updateLayoutReadout() {
   const labelW = Number.isInteger(box.width) ? box.width : box.width.toFixed(1);
   const labelH = Number.isInteger(box.height) ? box.height : box.height.toFixed(1);
   const placement = getTextPlacementMode() === 'aboveBelow' ? ' with text bands' : '';
-  const frameLabel = mode === 'thumbnail' ? 'Three-photo thumbnail' : mode === 'favorites' ? 'Nine photos' : mode === 'guide' ? 'Guided image' : mode === '1' ? 'Frame' : mode === 'compare' ? 'Two-person photos' : 'Squares';
+  const frameLabel = mode === 'circles' ? 'Center circle' : mode === 'thumbnail' ? 'Three-photo thumbnail' : mode === 'favorites' ? 'Nine photos' : mode === 'guide' ? 'Guided image' : mode === '1' ? 'Frame' : mode === 'compare' ? 'Two-person photos' : 'Squares';
   el.textContent = `${frameLabel}: ${labelW} x ${labelH}${mode === 'compare' ? '' : placement} - Export: ${canvas.width} x ${canvas.height}`;
   updateMainCanvasDisplay(canvas.width, canvas.height);
 }
@@ -2636,7 +2682,7 @@ function updateSlotVisibility() {
 
   const title = document.getElementById('photos-card-title');
   if (title) {
-    title.textContent = mode === 'thumbnail' ? 'Photos · 3 required' : mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
+    title.textContent = mode === 'circles' ? `Photos · center + ${required-1} outer photos` : mode === 'thumbnail' ? 'Photos · 3 required' : mode === 'favorites' ? 'Nine categories - choose your favorites' : mode === 'guide'
       ? 'Photo - guided image required'
       : mode === 'compare'
       ? 'Photos - left and right required'
@@ -2650,7 +2696,7 @@ function updateSlotVisibility() {
     if (wrap) wrap.style.display = idx < required ? '' : 'none';
     const label = document.getElementById(`slot-label-${idx}`);
     if(mode==='thumbnail')document.getElementById(`ps${idx}`)?.style.setProperty('--thumbnail-slot-ratio',`${getImgBox(idx).width} / ${getImgBox(idx).height}`);
-    if (label) label.textContent = mode === 'thumbnail' ? ['Main photo','Top-right photo','Bottom-right photo'][idx] : mode === 'favorites' ? `Row ${Math.floor(idx / 3) + 1} · ${['Left','Center','Right'][idx % 3]}` : mode === 'compare'
+    if (label) label.textContent = mode === 'circles' ? (idx===0?'Center photo':`Outer photo ${idx} · clockwise from top`) : mode === 'thumbnail' ? ['Main photo','Top-right photo','Bottom-right photo'][idx] : mode === 'favorites' ? `Row ${Math.floor(idx / 3) + 1} · ${['Left','Center','Right'][idx % 3]}` : mode === 'compare'
       ? (idx === 0 ? 'Left Photo' : 'Right Photo')
       : mode === 'guide'
         ? 'Guided Image'
@@ -2688,7 +2734,7 @@ function onLayoutInput() {
     }
   }
   const nextBox = getImgBox();
-  if(getLayoutMode()==='thumbnail'||currentLayoutMode==='thumbnail'){
+  if(['thumbnail','circles'].includes(getLayoutMode())||['thumbnail','circles'].includes(currentLayoutMode)){
     slots.forEach((slot,idx)=>{
       if(!slot.img)return;const previous=currentSlotBoxes[idx]||currentCellBox,next=getImgBox(idx);
       slot.scale*=getFrameFitScale(slot,next)/getFrameFitScale(slot,previous);
@@ -2871,7 +2917,7 @@ function paintSlotPreview(idx) {
   const baseX = (box.width - iw) / 2 + s.ox;
   const baseY = (box.height - ih) / 2 + s.oy;
   ctx.save();
-  roundRect(ctx, 0, 0, box.width, box.height, cornerRadius);
+  if(getLayoutMode()==='circles'){ctx.beginPath();ctx.arc(box.width/2,box.height/2,box.width/2,0,Math.PI*2);}else roundRect(ctx, 0, 0, box.width, box.height, cornerRadius);
   ctx.clip();
   ctx.drawImage(s.img, baseX, baseY, iw, ih);
   ctx.restore();
@@ -3343,7 +3389,7 @@ function paintCropCanvas() {
   const iw = img.naturalWidth*scale, ih = img.naturalHeight*scale;
   const bx = (box.width-iw)/2+ox, by = (box.height-ih)/2+oy;
   ctx.save();
-  roundRect(ctx,0,0,box.width,box.height,cornerRadius);
+  if(cropFrameKind==='slot'&&getLayoutMode()==='circles'){ctx.beginPath();ctx.arc(box.width/2,box.height/2,box.width/2,0,Math.PI*2);}else roundRect(ctx,0,0,box.width,box.height,cornerRadius);
   ctx.clip();
   ctx.drawImage(img, bx, by, iw, ih);
   ctx.restore();
@@ -3843,6 +3889,8 @@ function renderMain(options = {}) {
   updateMainCanvasDisplay(canvasDims.width, canvasDims.height);
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0,0,canvasDims.width,canvasDims.height);
+
+  if(getLayoutMode()==='circles'){CircleOrbit.render(ctx,getOrbitOptions());return;}
 
   if(getLayoutMode()==='thumbnail'){TitleThumbnail.render(ctx,getThumbnailOptions());return;}
 
@@ -7909,7 +7957,7 @@ async function downloadImg() {
     if (getLayoutMode() === 'favorites') await FavoritesBoard.loadFont();
     renderMain({ showGuides: false });
     const canvas = document.getElementById('main-canvas');
-    const filename = getLayoutMode() === 'thumbnail' ? 'title-thumbnail.png' : getLayoutMode() === 'favorites'
+    const filename = getLayoutMode() === 'circles' ? 'circle-collage.png' : getLayoutMode() === 'thumbnail' ? 'title-thumbnail.png' : getLayoutMode() === 'favorites'
       ? (getFavoritesOptions().template ? 'nine-favorites-slide-1-prompts.png' : 'nine-favorites-slide-2-photos.png')
       : `slide-${canvas.width}x${canvas.height}.png`;
     const blobPromise = canvasToPngBlob(canvas);

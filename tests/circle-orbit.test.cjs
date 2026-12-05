@@ -1,0 +1,21 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const Orbit=require('../circle-orbit.js');
+test('center and all surrounding circles fit without touching for every supported count and center size',()=>{
+ for(const outerCount of [4,5,6,7,8])for(const centerSize of [360,454,500]){
+  const {circles,width,height}=Orbit.layout({outerCount,centerSize});
+  assert.equal(circles.length,outerCount+1);assert.equal(circles[0].cx,width/2);assert.equal(circles[0].cy,height/2);
+  assert.ok(circles[0].width>circles[1].width);assert.equal(circles[1].cx,width/2);assert.ok(circles[1].cy<height/2);
+  for(const [i,a]of circles.entries()){
+   assert.ok(a.x>0&&a.y>0&&a.x+a.width<width&&a.y+a.height<height);
+   for(const b of circles.slice(i+1))assert.ok(Math.hypot(a.cx-b.cx,a.cy-b.cy)>a.radius+b.radius);
+  }
+ }
+});
+test('render clips each exact chosen photo to a real circle and preserves aspect ratios',()=>{
+ const images=Array.from({length:9},(_,i)=>({naturalWidth:i%2?800:1600,naturalHeight:i%2?1200:900}));
+ const calls=[],ctx={save(){},restore(){},fillRect(){},beginPath(){},arc(...args){calls.push({arc:args});},clip(){},stroke(){},fillText(){},drawImage(image,x,y,width,height){calls.push({image,width,height});}};
+ Orbit.render(ctx,{items:images.map(img=>({img})),borderWidth:0});
+ assert.equal(calls.filter(c=>c.arc).length,9);
+ assert.deepEqual(calls.filter(c=>c.image).map(c=>c.image),images);
+ for(const c of calls.filter(c=>c.image))assert.ok(Math.abs(c.width/c.height-c.image.naturalWidth/c.image.naturalHeight)<1e-10);
+});
