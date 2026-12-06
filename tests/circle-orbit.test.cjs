@@ -18,7 +18,7 @@ test('question thumbnail has eight outer photos, an automatic silhouette center 
  assert.equal(grid.circles.length,9);assert.equal(grid.width,1600);assert.equal(grid.height,900);
  assert.ok(grid.circles.every(c=>c.x>grid.titleBox.x+grid.titleBox.width&&c.y>0&&c.y+c.height<grid.height&&c.x+c.width<grid.width));
  assert.deepEqual(photos.slice(-8),images.slice(1));assert.ok(!photos.includes(images[0]));assert.equal(photos[0],images[1]);assert.ok(texts.includes('?'));
- assert.equal(texts.filter(text=>text!=='?').join(' '),Orbit.DEFAULT_TITLE);
+ assert.equal(texts.filter(text=>text!=='?').join(' '),Orbit.DEFAULT_TITLE.toUpperCase());
  for(const [i,a]of grid.circles.entries())for(const b of grid.circles.slice(i+1))assert.ok(Math.hypot(a.cx-b.cx,a.cy-b.cy)>a.radius+b.radius);
 });
 test('render clips each exact chosen photo to a real circle and preserves aspect ratios',()=>{
