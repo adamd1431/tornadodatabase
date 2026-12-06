@@ -1,4 +1,4 @@
-import {LIVE_SOURCES,IMAGE_PRODUCTS,parseNhc,parseJtwcFeed,parseJtwcWarning,parseFloaters,mergeStorms,imageUrl,oceanQueries,parseOcean,structureUrl,parseStructure} from '../live-storms-model.js';
+import {LIVE_SOURCES,IMAGE_PRODUCTS,parseNhc,parseJtwcFeed,parseJtwcWarning,parseJtwcRelayIndex,parseJtwcRelayWarning,parseFloaters,mergeStorms,imageUrl,oceanQueries,parseOcean,structureUrl,parseStructure} from '../live-storms-model.js';
 import {guidanceUrl,environmentPlan,parseEnvironment,marinePlan,parseMarine} from '../storm-forecast-model.js';
 import {buildCalibratedForecast} from '../storm-forecast-calibrated.js';
 import {PRIMARY_PRODUCTS} from '../live-storms-primary.js';
@@ -34,12 +34,22 @@ export function createLiveStormsHandler({read=fetch,now=()=>new Date()}={}){
   async function catalog(){return cached('catalog',300000,async()=>{
     const [nhc,jtwc,imagery]=await Promise.allSettled([text(LIVE_SOURCES.nhc).then(s=>parseNhc(JSON.parse(s))),text(LIVE_SOURCES.jtwc).then(parseJtwcFeed),text(LIVE_SOURCES.imagery).then(parseFloaters)]);
     const statuses=[{id:'nhc',name:'NHC / CPHC',url:LIVE_SOURCES.nhc,available:nhc.status==='fulfilled'},{id:'jtwc',name:'JTWC',url:LIVE_SOURCES.jtwc,available:jtwc.status==='fulfilled'},{id:'imagery',name:'NOAA imagery',url:LIVE_SOURCES.imagery,available:imagery.status==='fulfilled'}];
-    let warnings=[];if(jtwc.status==='fulfilled'){
+    let warnings=[],missingWarnings=[];if(jtwc.status==='fulfilled'){
       const products=jtwc.value.products.filter(p=>!['AL','EP','CP'].includes(p.id.slice(0,2))||nhc.status!=='fulfilled');
       // Limit concurrent source requests; a failed warning cannot blank the others.
-      for(let i=0;i<products.length;i+=4){const batch=await Promise.allSettled(products.slice(i,i+4).map(async p=>parseJtwcWarning(await text(p.url,200000),p)));warnings.push(...batch.filter(r=>r.status==='fulfilled').map(r=>r.value));if(batch.some(r=>r.status==='rejected'))statuses[1].partial=true;}
+      for(let i=0;i<products.length;i+=4){const batch=await Promise.allSettled(products.slice(i,i+4).map(async p=>parseJtwcWarning(await text(p.url,200000),p)));warnings.push(...batch.filter(r=>r.status==='fulfilled').map(r=>r.value));for(let j=0;j<batch.length;j++)if(batch[j].status==='rejected'){statuses[1].partial=true;missingWarnings.push(products[i+j].id);}}
     }
-    if(nhc.status!=='fulfilled'&&jtwc.status!=='fulfilled')throw Error('Advisory sources are temporarily unavailable.');
+    if(jtwc.status!=='fulfilled'||statuses[1].partial){
+      try{
+        const products=parseJtwcRelayIndex(await text(LIVE_SOURCES.jtwcRelay,150000),now());
+        const relayed=[];let failed=false;
+        for(let i=0;i<products.length;i+=4){const batch=await Promise.allSettled(products.slice(i,i+4).map(async p=>parseJtwcRelayWarning(await text(p.url,200000),p)));for(const row of batch){if(row.status==='fulfilled'){if(row.value)relayed.push(row.value);}else failed=true;}}
+        // Never replace the primary advisory with an older relayed bulletin.
+        for(const storm of relayed){const old=warnings.findIndex(s=>s.id===storm.id);if(old<0)warnings.push(storm);else if(Date.parse(storm.validAt)>Date.parse(warnings[old].validAt))warnings[old]=storm;}
+        Object.assign(statuses[1],{available:true,partial:failed||missingWarnings.some(id=>!warnings.some(s=>s.id===id)),fallback:true,name:'JTWC / NOAA relay',url:LIVE_SOURCES.jtwcRelay});
+      }catch{}
+    }
+    if(nhc.status!=='fulfilled'&&!statuses[1].available)throw Error('Advisory sources are temporarily unavailable.');
     return {checkedAt:now().toISOString(),refreshSeconds:300,sources:statuses,storms:mergeStorms(nhc.status==='fulfilled'?nhc.value:[],warnings,imagery.status==='fulfilled'?imagery.value:[],now())};
   });}
   return {async fetch(request){

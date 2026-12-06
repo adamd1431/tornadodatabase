@@ -1,4 +1,11 @@
 /* Temporary owner preview; links stay hidden until the account is verified. */
+html:not([data-generator-access="allowed"]) :is(a[href="generator"],a[href^="generator?"],a[href="generator.html"],a[href^="generator.html?"],a[href="/generator"],a[href^="/generator?"],a[href="/generator.html"],a[href^="/generator.html?"],a[href="tropical-cyclone-generator"],a[href^="tropical-cyclone-generator?"],a[href="tropical-cyclone-generator.html"],a[href^="tropical-cyclone-generator.html?"],a[href="/tropical-cyclone-generator"],a[href^="/tropical-cyclone-generator?"],a[href="/tropical-cyclone-generator.html"],a[href^="/tropical-cyclone-generator.html?"],button[onclick*="generator.html"],#openGeneratorBtn,#sendGenerator){display:none!important}
+html:not([data-generator-access="allowed"]) body[data-generator-tool] > :not(nav):not(#generator-access):not(script):not(style){display:none!important}
+html[data-generator-access="allowed"] #generator-access{display:none!important}
+#generator-access{max-width:620px;margin:64px auto;padding:28px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:#111b2e;color:#f0f4ff;font:16px/1.6 Inter,system-ui,sans-serif}
+#generator-access h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin-bottom:12px}
+#generator-access a{display:inline-block;margin-top:16px;color:#9bcaff}
+@media(max-width:660px){#generator-access{margin:32px 16px;padding:22px}}
 html:not([data-owner-tools-access="allowed"]) :is(a[href="formula.html"],a[href="/formula.html"],a[href="formula"],a[href="/formula"],a[href="calculator.html"],a[href="/calculator.html"],a[href="calculator"],a[href="/calculator"]){display:none!important}
 html:not([data-owner-tools-access="allowed"]) body[data-owner-tool] > :not(#owner-tool-access):not(script):not(style){display:none!important}
 #owner-tool-access{max-width:620px;margin:64px auto;padding:28px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:#111b2e;color:#f0f4ff;font:16px/1.6 Inter,system-ui,sans-serif}

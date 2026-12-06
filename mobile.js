@@ -1,5 +1,6 @@
 (() => {
   import('./owner-tools.js?v=owner-preview-1').catch(() => {});
+  import('./generator-access.js?v=admin-1').catch(() => {});
   // This shared script runs on desktop too. Keep wheel scrolling from stepping
   // number fields, including fields created later inside edit forms and dialogs.
   const guardedNumberInputs = new WeakSet();

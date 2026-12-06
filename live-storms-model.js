@@ -3,6 +3,7 @@
 export const LIVE_SOURCES=Object.freeze({
   nhc:'https://www.nhc.noaa.gov/CurrentStorms.json',
   jtwc:'https://www.metoc.navy.mil/jtwc/rss/jtwc.rss',
+  jtwcRelay:'https://tgftp.nws.noaa.gov/data/raw/wt/',
   imagery:'https://ospo.noaa.gov/products/ocean/tropical/floaters.html',
   ocean:'https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41'
 });
@@ -32,13 +33,32 @@ export function parseJtwcFeed(text){
   if(!/<rss\b/i.test(text))throw Error('The JTWC feed could not be read.');
   const stamp=text.match(/<lastBuildDate>([^<]+)<\/lastBuildDate>/i)?.[1]||text.match(/<pubDate>([^<]+)<\/pubDate>/i)?.[1],issuedAt=Number.isFinite(Date.parse(stamp))?new Date(stamp).toISOString():null,products=[];
   for(const m of text.matchAll(/https:\/\/www\.metoc\.navy\.mil\/jtwc\/products\/((?:wp|io|sh|ep|cp|al)\d{4})web\.txt/gi)){
-    const key=m[1].toLowerCase();if(products.some(p=>p.key===key))continue;
+    const key=m[1].toLowerCase();if(+key.slice(2,4)>=90||products.some(p=>p.key===key))continue; // Formation alerts are not numbered cyclone warnings.
     const end=text.indexOf('</ul>',m.index),section=text.slice(m.index,end<0?m.index+2500:end),image=section.match(/https:\/\/www\.metoc\.navy\.mil\/jtwc\/products\/\d{2}[WABSPCLE]_\d{6}sair\.jpg/i)?.[0]||null;
     products.push({key,id:key.slice(0,4).toUpperCase()+'20'+key.slice(4),url:`https://www.metoc.navy.mil/jtwc/products/${key}web.txt`,image,issuedAt});
   }
   return {issuedAt,products:products.slice(0,20)};
 }
 const coordinate=(value,hemisphere)=>+value*(/[SW]/i.test(hemisphere)?-1:1);
+export function parseJtwcRelayIndex(text,now=new Date()) {
+  if (!/Index of \/data\/raw\/wt/i.test(text)) throw Error('The NOAA JTWC relay index could not be read.');
+  const products=[];
+  for (const m of text.matchAll(/href="((?:wtpn|wtio|wtps|wtxs)3[1-5]\.pgtw\.\.txt)"[^>]*>[^<]*<\/a><\/td><td[^>]*>\s*(\d{2}-[a-z]{3}-\d{4}\s+\d{2}:\d{2})/gi)) {
+    const at=Date.parse(m[2]+' UTC'),age=(+now-at)/3600000;
+    if (!Number.isFinite(at)||age< -3||age>36) continue;
+    products.push({url:LIVE_SOURCES.jtwcRelay+m[1],issuedAt:new Date(at).toISOString()});
+  }
+  return products.slice(0,20);
+}
+export function parseJtwcRelayWarning(text,product) {
+  const code=text.match(/SUBJ\/[^/]+?\s+(\d{2})([WABSPCLE])\s+\(/i),wmo=text.match(/^((?:WTPN|WTIO|WTPS|WTXS)3[1-5]) PGTW (\d{6})/m);
+  if (!code||!wmo||+code[1]>=90||!product.url.endsWith('/'+wmo[1].toLowerCase()+'.pgtw..txt')) throw Error('Not a matching JTWC cyclone warning.');
+  const issuedAt=nearbyUtc(wmo[2],product.issuedAt);
+  if (!issuedAt||Math.abs(Date.parse(issuedAt)-Date.parse(product.issuedAt))>36*3600000) throw Error('The relayed warning is stale.');
+  if (/THIS IS THE FINAL (?:TROPICAL CYCLONE )?WARNING|FINAL WARNING ON THIS SYSTEM/i.test(text)) return null;
+  const date=new Date(issuedAt),basin={W:'WP',A:'IO',B:'IO',S:'SH',P:'SH',C:'CP',E:'EP',L:'AL'}[code[2]],year=date.getUTCFullYear()+(basin==='SH'&&date.getUTCMonth()>=6?1:0);
+  return {...parseJtwcWarning(text,{...product,issuedAt,id:basin+code[1]+year,image:null}),relay:'NOAA / NWS JTWC bulletin relay'};
+}
 export function parseJtwcWarning(text,product){
   const header=text.match(/SUBJ\/([^/]+?)\s+(\d{2}[WABSPCLE])\s+\(([^)]+)\)\s+WARNING\s+NR\s+(\d+)/i),position=text.match(/WARNING POSITION:\s*(\d{6})Z\s*---\s*NEAR\s+([\d.]+)([NS])\s+([\d.]+)([EW])/i),present=text.split(/FORECASTS:/i)[0],wind=present.match(/MAX SUSTAINED WINDS\s*-\s*(\d+)\s*KT(?:,\s*GUSTS\s*(\d+)\s*KT)?/i),motion=present.match(/MOVEMENT PAST SIX HOURS\s*-\s*(\d+)\s*DEGREES AT\s*(\d+)\s*KTS/i),pressure=present.match(/(?:MINIMUM CENTRAL PRESSURE|MSLP)\s*(?:-|:|OF)?\s*(\d{3,4})\s*(?:MB|HPA)/i);
   if(!header||!position||!wind||!product.issuedAt||header[2].slice(0,2)!==product.id.slice(2,4))throw Error('This JTWC warning does not contain a matching current position and intensity.');

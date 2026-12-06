@@ -407,12 +407,13 @@ body.favorites-generator-mode .sub{font-size:16px;line-height:1.5}
 @media(max-width:600px){body.favorites-generator-mode .slots-grid{grid-template-columns:1fr}body.favorites-generator-mode .photo-slot{max-height:240px}body.favorites-generator-mode .generator-tools{flex-wrap:wrap;justify-content:flex-end}}
 </style>
 <link rel="stylesheet" href="site-polish.css?v=generator-subtle-2">
-<link rel="stylesheet" href="mobile.css?v=generator-subtle-2">
+<link rel="stylesheet" href="mobile.css?v=generator-access-1">
 <link rel="stylesheet" href="site-design.css?v=original-layout-2">
 <script src="site-design-boot.js?v=design-1"></script>
 <script type="module" src="site-design.js?v=original-layout-2"></script>
 </head>
-<body data-site-page="generator">
+<body data-site-page="generator" data-generator-tool>
+<section id="generator-access" role="status"><h1>Admin and Owner access</h1><p id="generator-access-message">Checking account access…</p><a href="index.html">Return to the database to sign in</a></section>
 
 <nav>
   <a class="brand" href="index.html"><span>Tornado</span> Database</a>
@@ -1059,6 +1060,7 @@ import { cachedPublicMediaUrl } from './media-delivery.js';
 import * as rankedSlideStory from './ranked-slide-story.js';
 
 import { supabase } from './supabase.js';
+import { waitForGeneratorAccess } from './generator-access.js?v=admin-1';
 // The editor and inline handlers run in the classic script below.
 window.cachedPublicMediaUrl = cachedPublicMediaUrl;
 window._rankedSlideStory = rankedSlideStory;
@@ -1080,9 +1082,10 @@ const generatorParams = new URLSearchParams(window.location.search);
 const isTop100Generator = generatorParams.get('top100') === '1' || generatorParams.get('mode') === 'top100';
 const isUserListGenerator = generatorParams.get('mode') === 'list' || generatorParams.has('list') || generatorParams.has('list_id');
 // Ranked editors load the picker data with their list, avoiding a duplicate database request.
-if (!isTop100Generator && !isUserListGenerator) {
-  loadDB();
-}
+let generatorPickerStarted=false;
+function startAuthorizedPicker(){if(generatorPickerStarted||isTop100Generator||isUserListGenerator||document.documentElement.dataset.generatorAccess!=='allowed')return;generatorPickerStarted=true;loadDB();}
+window.addEventListener('utwx:generator-access',event=>{if(event.detail.allowed)startAuthorizedPicker();});
+if(await waitForGeneratorAccess())startAuthorizedPicker();
 </script>
 
 <script src="circle-orbit.js?v=6"></script>
@@ -8010,6 +8013,10 @@ Object.assign(window,{
 });
 
 // â•â• INIT â•â•
+let generatorInitialized = false;
+function initializeAuthorizedGenerator() {
+if (generatorInitialized || document.documentElement.dataset.generatorAccess !== 'allowed') return;
+generatorInitialized = true;
 buildSlots();
 loadFavoritesDraft();
 loadThumbnailDraft();
@@ -8032,8 +8039,11 @@ document.fonts?.addEventListener('loadingdone', () => {
   generatorFontRevision += 1;
   schedRender();
 });
+}
+window.addEventListener('utwx:generator-access',event=>{if(event.detail.allowed)initializeAuthorizedGenerator();});
+initializeAuthorizedGenerator();
 </script>
 <script src="site-polish.js" defer></script>
-<script src="mobile.js?v=favorites-1" defer></script>
+<script src="mobile.js?v=generator-access-1" defer></script>
 </body>
 </html>

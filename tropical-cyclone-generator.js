@@ -3,6 +3,12 @@ import { graphicFontRequests, graphicCanvasFont } from './graphic-fonts.js';
 import { DEFAULT_GRAPHIC, CLEAN_GLASS_APPEARANCE, PHOTO_EDITORIAL_APPEARANCE, PRISM_APPEARANCE, normalizeGraphic, graphicDimensions, graphicWind, graphicLabels, graphicTopLeftBadge, graphicEstimateValues, graphicStormDetails, graphicFilename, shortStormName, imageFrame, drawCycloneGraphic, graphicPhotoArea, graphicInsetFrame, graphicCornerRadius, dualGraphicStyle, comparisonGraphicStyle, clamp } from './tropical-cyclone-graphic.js?v=prism-3';
 import { cachedPublicMediaUrl } from './media-delivery.js';
 import { loadPublicCatalog } from './public-catalog.js';
+import { waitForGeneratorAccess } from './generator-access.js?v=admin-1';
+
+let cycloneGeneratorInitialized=false;
+async function initializeAuthorizedCycloneGenerator() {
+if(cycloneGeneratorInitialized||document.documentElement.dataset.generatorAccess!=='allowed')return;
+cycloneGeneratorInitialized=true;
 
 const get=id=>document.getElementById(id),form=get('graphicForm'),canvas=get('graphicCanvas'),context=canvas.getContext('2d');
 const controls={name:'stormName',identifier:'stormId',wind:'stormWind',pressure:'stormPressure',peak:'peakNumber',total:'peakTotal',showCounter:'showCounter',note:'stormNote',heading:'intensityHeading',aspect:'aspectRatio',ratioWidth:'ratioWidth',ratioHeight:'ratioHeight',width:'outputWidth',font:'fontFace',color:'textColor',pressureUnit:'pressureUnit',textScale:'textScale',subtitleScale:'subtitleScale',noteScale:'noteScale',insetWidth:'insetWidth',insetHeight:'insetHeight',insetRight:'insetRight',insetBottom:'insetBottom',backdrop:'backdrop',topShadow:'topShadow',bottomShadow:'bottomShadow',shadow:'textShadow',style:'slideStyle',accent:'auraAccent',auraStrength:'auraStrength',estimateSource:'estimateSource',texture:'auraTexture',year:'stormYear',officialWind:'officialWind',officialPressure:'officialPressure',ownerWind:'ownerWind',ownerPressure:'ownerPressure',topLeftBadge:'topLeftBadge',rank:'rankingNumber',subtitle:'stormSubtitle',monochrome:'monochromeImage',enhance:'enhanceImage',headingAlign:'headingAlign',outline:'slideOutline',outlineColor:'outlineColor',cornerRadius:'cornerRadius',headingGlow:'headingGlow',backgroundMode:'comparisonBackground',backgroundColor:'comparisonBackgroundColor',ownerAccent:'comparisonOwnerAccent',coverFilter:'coverFilter',coverFilterAmount:'coverFilterAmount'};
@@ -295,3 +301,6 @@ if(new URLSearchParams(location.search).has('archiveImage')){
   const {loadArchiveGraphic}=await import('./satellite-archive-transfer.js');
   await loadArchiveGraphic({loadImage:setImage,applyStorm:useStormDetails,say:status});
 }else setImage('./media-archive/8da62f50b3e1bcf5af12bddca189783f495159d302ee715371613a13cd1b66ed.jpg','Polo example image',{onLoaded:()=>{frame.y=70;}});
+}
+window.addEventListener('utwx:generator-access',event=>{if(event.detail.allowed)initializeAuthorizedCycloneGenerator();});
+if(await waitForGeneratorAccess())initializeAuthorizedCycloneGenerator();
